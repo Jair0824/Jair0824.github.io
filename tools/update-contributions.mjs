@@ -91,12 +91,13 @@ if (personalToken && viewerLogin.toLowerCase() !== username.toLowerCase()) {
   throw new Error(`PERSONAL_GITHUB_TOKEN belongs to ${viewerLogin || 'an unknown account'}, not ${username}`);
 }
 
+// 浅色期刊主题下的热力图配色（GitHub 浅色日历的蓝色变体）
 const colors = {
-  NONE: '#182429',
-  FIRST_QUARTILE: '#164e42',
-  SECOND_QUARTILE: '#1c735d',
-  THIRD_QUARTILE: '#2e9e7c',
-  FOURTH_QUARTILE: '#7ee2c0'
+  NONE: '#e9eef2',
+  FIRST_QUARTILE: '#c7dce8',
+  SECOND_QUARTILE: '#9cc3d8',
+  THIRD_QUARTILE: '#6ba3c2',
+  FOURTH_QUARTILE: '#3d6982'
 };
 const cellSize = 11;
 const gap = 3;
@@ -143,14 +144,14 @@ const cells = weeks.flatMap((week, column) => week.contributionDays.map((day) =>
   const y = top + Number(day.weekday) * pitch;
   const fill = colors[day.contributionLevel] || colors.NONE;
   const title = `${day.date}: ${day.contributionCount} contribution${day.contributionCount === 1 ? '' : 's'}`;
-  return `<rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" rx="2" fill="${fill}" stroke="#26383d" stroke-width="0.6"><title>${escapeXml(title)}</title></rect>`;
+  return `<rect x="${x}" y="${y}" width="${cellSize}" height="${cellSize}" rx="2" fill="${fill}" stroke="#ffffff" stroke-width="0.6"><title>${escapeXml(title)}</title></rect>`;
 }));
 
 const legendColors = Object.values(colors);
 const legendStart = width - 112;
 const legend = [
   `<text x="${legendStart - 29}" y="139">Less</text>`,
-  ...legendColors.map((color, index) => `<rect x="${legendStart + index * pitch}" y="130" width="${cellSize}" height="${cellSize}" rx="2" fill="${color}" stroke="#26383d" stroke-width="0.6"/>`),
+  ...legendColors.map((color, index) => `<rect x="${legendStart + index * pitch}" y="130" width="${cellSize}" height="${cellSize}" rx="2" fill="${color}" stroke="#ffffff" stroke-width="0.6"/>`),
   `<text x="${legendStart + legendColors.length * pitch + 3}" y="139">More</text>`
 ];
 
@@ -159,7 +160,7 @@ const svg = [
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="contribution-title contribution-description">`,
   `<title id="contribution-title">${calendar.totalContributions} GitHub contributions in the last year</title>`,
   `<desc id="contribution-description">Contribution calendar for ${escapeXml(username)}</desc>`,
-  '<style>text{fill:#9eb1b8;font-family:"Times New Roman",Georgia,serif;font-size:10px}</style>',
+  '<style>text{fill:#7a8a96;font-family:"Times New Roman",Georgia,serif;font-size:10px}</style>',
   ...monthLabels,
   ...weekdayLabels,
   ...cells,
