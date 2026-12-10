@@ -1179,53 +1179,42 @@ body > noscript {
   background: transparent;
 }
 
-/* 媒体框：固定高度 + 原比例完整展示（contain），背后垫同图模糊——图不裁切、不喧宾夺主 */
+/* 媒体框：图片占满卡宽、框紧贴图片；模糊衬底只留 8px 柔光边，不再铺满 */
 .project-media {
   position: relative;
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  height: 190px;
-  padding: 10px;
   overflow: hidden;
+  padding: 8px;
   border-bottom: 1px solid var(--line);
-  background: rgb(91 74 158 / 0.04);
+  background: rgb(91 74 158 / 0.03);
   isolation: isolate;
 }
 
 .project-image-backdrop {
   position: absolute;
-  inset: -12px;
+  inset: -8px;
   z-index: -1;
-  width: calc(100% + 24px);
-  height: calc(100% + 24px);
+  width: calc(100% + 16px);
+  height: calc(100% + 16px);
   object-fit: cover;
-  filter: blur(12px);
-  opacity: 0.18;
-  transform: scale(1.08);
+  filter: blur(14px);
+  opacity: 0.16;
 }
 
 .project-image {
   position: relative;
-  width: auto;
+  display: block;
+  width: 100%;
   height: auto;
-  max-width: 100%;
-  max-height: 100%;
-  border-radius: 6px;
-  object-fit: contain;
-  box-shadow: 0 2px 12px rgb(43 39 64 / 0.1);
+  border-radius: 4px;
   transition: transform 280ms ease;
 }
 
 .project-media:hover .project-image {
-  transform: scale(1.04);
+  transform: scale(1.02);
 }
 
 .project-media .project-preview {
-  position: absolute;
-  inset: 0;
-  min-height: 0;
+  min-height: 170px;
   border: 0;
   border-radius: 0;
 }
