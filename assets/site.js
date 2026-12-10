@@ -1027,36 +1027,82 @@ function initializePlasmaBackground(config) {
   const tmpA = [0, 0];
   const tmpB = [0, 0];
 
-  // —— FRC（场反位形）磁场模型 ——
-  // 真空轴向均匀场 + 环向电流环（截面上中面上下的一对镜像反平行电流丝）。
-  // 叠加后中心区磁场反向（O 区），几何轴上出现一对解析可求的 X 点（|dx| = a），
-  // 分隔面从 X 点穿过——标准教科书里的 FRC 截面拓扑。
-  const frc = {
-    cx: 0,
-    cy: 0,
-    a: 0,
-    h: 0,
-    k: 0,
-    b0: 1,
-    place(w, h) {
-      this.cx = w * 0.66;
-      this.cy = h * 0.46;
-      this.a = Math.min(w, h) * 0.17;
-      this.h = this.a * 0.62;
-      // 调电流强度，让轴上零点恰好落在 |dx| = a 处
-      this.k = (this.b0 * (this.a * this.a + this.h * this.h)) / (2 * this.h);
-    },
-    at(x, y, out) {
-      const dxL = x - this.cx;
-      const dyL = y - (this.cy - this.h);
-      const dxR = x - this.cx;
-      const dyR = y - (this.cy + this.h);
-      const r2L = dxL * dxL + dyL * dyL + 900;
-      const r2R = dxR * dxR + dyR * dyR + 900;
-      out[0] = this.b0 - (this.k * dyL) / r2L + (this.k * dyR) / r2R;
-      out[1] = (this.k * dxL) / r2L - (this.k * dxR) / r2R;
+  // —— KMAX 式磁镜 FRC 磁场模型 ——
+  // 真空轴向均匀场 + 三个轴对称电流环，每个环在截面里 = 一对镜像反平行电流丝：
+  //   中央一对：FRC 的环向等离子体电流（在轴上产生反向场与 O 点）
+  //   两端各一对：磁镜线圈（轴两端场强翘起，开放场线在镜喉收缩）
+  // 场强由电流丝解析叠加；轴向零点（X 点）数值求出——磁镜场会把它们推得稍靠外。
+  const coils = [];
+  const geom = { cx: 0, cy: 0, a: 0, L: 0, nulls: [] };
+  const b0 = 1;
+
+  function placeField(w, h) {
+    coils.length = 0;
+    geom.cx = w * 0.66;
+    geom.cy = h * 0.46;
+    geom.a = Math.min(w, h) * 0.17;
+    // FRC 环向电流：调强度使轴上零点（无镜场时）恰在 |dx| = a
+    const hFrc = geom.a * 0.62;
+    const kFrc = (b0 * (geom.a * geom.a + hFrc * hFrc)) / (2 * hFrc);
+    coils.push({ px: geom.cx, py: geom.cy, h: hFrc, k: kFrc, sign: 1 });
+    // 两端磁镜线圈：镜比约 2.5，绕向使轴上场加强；两端对称，尽量都留在画面里
+    const span = Math.max(geom.a * 1.9, Math.min(w * 0.3, geom.cx - 40, w - geom.cx - 40));
+    geom.L = span;
+    const rc = geom.a * 1.2;
+    [geom.cx - span, geom.cx + span].forEach((px) => {
+      coils.push({ px, py: geom.cy, h: rc, k: 0.75 * b0 * rc, sign: -1 });
+    });
+  }
+
+  function fieldAt(x, y, out) {
+    out[0] = b0;
+    out[1] = 0;
+    coils.forEach((coil) => {
+      const dyL = y - (coil.py - coil.h);
+      const dyR = y - (coil.py + coil.h);
+      const dx = x - coil.px;
+      const r2L = dx * dx + dyL * dyL + 900;
+      const r2R = dx * dx + dyR * dyR + 900;
+      out[0] += coil.sign * (-(coil.k * dyL) / r2L + (coil.k * dyR) / r2R);
+      out[1] += coil.sign * ((coil.k * dx) / r2L - (coil.k * dx) / r2R);
+    });
+  }
+
+  // 轴向场强 Bx(x, r=0)：磁镜贡献为正（加强），FRC 环电流贡献为负（反向）
+  function axisBx(x) {
+    let bx = b0;
+    coils.forEach((coil) => {
+      const r2 = (x - coil.px) * (x - coil.px) + coil.h * coil.h + 900;
+      bx -= (coil.sign * 2 * coil.k * coil.h) / r2;
+    });
+    return bx;
+  }
+
+  // 求轴向零点（X 点）：扫描变号区间后二分
+  function findAxisNulls() {
+    geom.nulls = [];
+    const step = 4;
+    const x0 = Math.max(0, geom.cx - geom.L - geom.a);
+    const x1 = Math.min(width, geom.cx + geom.L + geom.a);
+    let prev = axisBx(x0);
+    for (let x = x0 + step; x <= x1; x += step) {
+      const cur = axisBx(x);
+      if ((prev < 0) !== (cur < 0)) {
+        let lo = x - step;
+        let hi = x;
+        for (let i = 0; i < 22; i += 1) {
+          const mid = (lo + hi) / 2;
+          if (axisBx(lo) * axisBx(mid) <= 0) hi = mid;
+          else lo = mid;
+        }
+        const nx = (lo + hi) / 2;
+        if (geom.nulls.length === 0 || Math.abs(nx - geom.nulls[geom.nulls.length - 1]) > 20) {
+          geom.nulls.push(nx);
+        }
+      }
+      prev = cur;
     }
-  };
+  }
 
   // 磁力线画在离屏层：只在尺寸/参数变化时重新积分，每帧只做一次贴图
   const staticLayer = document.createElement('canvas');
@@ -1069,11 +1115,11 @@ function initializePlasmaBackground(config) {
     const pts = [x, y];
     const step = 7;
     for (let i = 0; i < maxSteps; i += 1) {
-      frc.at(x, y, tmpA);
+      fieldAt(x, y, tmpA);
       let m = Math.hypot(tmpA[0], tmpA[1]) || 1e-6;
       const midX = x + (tmpA[0] / m) * step * 0.5 * direction;
       const midY = y + (tmpA[1] / m) * step * 0.5 * direction;
-      frc.at(midX, midY, tmpB);
+      fieldAt(midX, midY, tmpB);
       m = Math.hypot(tmpB[0], tmpB[1]) || 1e-6;
       x += (tmpB[0] / m) * step * direction;
       y += (tmpB[1] / m) * step * direction;
@@ -1100,7 +1146,7 @@ function initializePlasmaBackground(config) {
       const t = 0.22 + i * 0.15;
       staticCtx.strokeStyle = `rgba(${primary.join(', ')}, ${0.26 - i * 0.035})`;
       staticCtx.beginPath();
-      staticCtx.ellipse(frc.cx, frc.cy, frc.a * t, frc.a * t * 0.78, 0, 0, Math.PI * 2);
+      staticCtx.ellipse(geom.cx, geom.cy, geom.a * t, geom.a * t * 0.78, 0, 0, Math.PI * 2);
       staticCtx.stroke();
     }
 
@@ -1108,7 +1154,7 @@ function initializePlasmaBackground(config) {
     staticCtx.strokeStyle = `rgba(${primary.join(', ')}, 0.3)`;
     staticCtx.setLineDash([6, 6]);
     staticCtx.beginPath();
-    staticCtx.ellipse(frc.cx, frc.cy, frc.a, frc.a * 0.78, 0, 0, Math.PI * 2);
+    staticCtx.ellipse(geom.cx, geom.cy, geom.a, geom.a * 0.78, 0, 0, Math.PI * 2);
     staticCtx.stroke();
     staticCtx.setLineDash([]);
 
@@ -1116,7 +1162,7 @@ function initializePlasmaBackground(config) {
     const seeds = [];
     const rows = 9;
     for (let i = 0; i < rows; i += 1) seeds.push([-40, (height / (rows + 1)) * (i + 1)]);
-    seeds.push([frc.cx, frc.cy - frc.a * 1.4], [frc.cx, frc.cy + frc.a * 1.4]);
+    seeds.push([geom.cx, geom.cy - geom.a * 1.4], [geom.cx, geom.cy + geom.a * 1.4]);
     seeds.forEach((seed, index) => {
       const color = index % 2 === 0 ? primary : secondary;
       staticCtx.strokeStyle = `rgba(${color.join(', ')}, ${index % 2 === 0 ? 0.16 : 0.1})`;
@@ -1127,29 +1173,55 @@ function initializePlasmaBackground(config) {
       staticCtx.stroke();
     });
 
-    // 几何轴（点划）与磁零点：X 点在轴上 ±a，O 点居中
+    // 几何轴（点划）与磁零点：X 点由数值求出，O 点居中
     staticCtx.strokeStyle = `rgba(${secondary.join(', ')}, 0.18)`;
     staticCtx.setLineDash([2, 7]);
     staticCtx.beginPath();
-    staticCtx.moveTo(0, frc.cy);
-    staticCtx.lineTo(width, frc.cy);
+    staticCtx.moveTo(0, geom.cy);
+    staticCtx.lineTo(width, geom.cy);
     staticCtx.stroke();
     staticCtx.setLineDash([]);
 
     staticCtx.strokeStyle = `rgba(${primary.join(', ')}, 0.5)`;
     staticCtx.lineWidth = 1.2;
-    [frc.cx - frc.a, frc.cx + frc.a].forEach((x) => {
+    geom.nulls.forEach((nx) => {
       staticCtx.beginPath();
-      staticCtx.moveTo(x - 4, frc.cy - 4);
-      staticCtx.lineTo(x + 4, frc.cy + 4);
-      staticCtx.moveTo(x + 4, frc.cy - 4);
-      staticCtx.lineTo(x - 4, frc.cy + 4);
+      staticCtx.moveTo(nx - 4, geom.cy - 4);
+      staticCtx.lineTo(nx + 4, geom.cy + 4);
+      staticCtx.moveTo(nx + 4, geom.cy - 4);
+      staticCtx.lineTo(nx - 4, geom.cy + 4);
       staticCtx.stroke();
     });
     staticCtx.fillStyle = `rgba(${primary.join(', ')}, 0.6)`;
     staticCtx.beginPath();
-    staticCtx.arc(frc.cx, frc.cy, 2.4, 0, Math.PI * 2);
+    staticCtx.arc(geom.cx, geom.cy, 2.4, 0, Math.PI * 2);
     staticCtx.fill();
+
+    // 磁镜线圈截面记号：⊙ 电流出纸面，⊗ 电流入纸面（两端各一对）
+    coils.forEach((coil) => {
+      if (coil.sign >= 0) return;
+      staticCtx.strokeStyle = `rgba(${primary.join(', ')}, 0.45)`;
+      const symbol = (x, y, outward) => {
+        staticCtx.beginPath();
+        staticCtx.arc(x, y, 3.5, 0, Math.PI * 2);
+        staticCtx.stroke();
+        if (outward) {
+          staticCtx.fillStyle = `rgba(${primary.join(', ')}, 0.45)`;
+          staticCtx.beginPath();
+          staticCtx.arc(x, y, 1.1, 0, Math.PI * 2);
+          staticCtx.fill();
+        } else {
+          staticCtx.beginPath();
+          staticCtx.moveTo(x - 2, y - 2);
+          staticCtx.lineTo(x + 2, y + 2);
+          staticCtx.moveTo(x + 2, y - 2);
+          staticCtx.lineTo(x - 2, y + 2);
+          staticCtx.stroke();
+        }
+      };
+      symbol(coil.px, coil.py - coil.h, false);
+      symbol(coil.px, coil.py + coil.h, true);
+    });
   }
 
   window.addEventListener('pointermove', (event) => {
@@ -1184,7 +1256,8 @@ function initializePlasmaBackground(config) {
     canvas.style.width = `${width}px`;
     canvas.style.height = `${height}px`;
     context.setTransform(scale, 0, 0, scale, 0, 0);
-    frc.place(width, height);
+    placeField(width, height);
+    findAxisNulls();
     renderStaticLayer();
     const count = Math.round(density * (width < 700 ? 0.55 : 1));
     particles = Array.from({ length: count }, () => {
@@ -1199,7 +1272,7 @@ function initializePlasmaBackground(config) {
     const dt = Math.min(34, delta) / 16.7;
     particles.forEach((particle) => {
       if (move) {
-        frc.at(particle.x, particle.y, tmpA);
+        fieldAt(particle.x, particle.y, tmpA);
         let bx = tmpA[0];
         let by = tmpA[1];
         // 指针 = 局部磁扰动：带电粒子绕行偏转（垂直于径向），而非被直接推开
@@ -1212,14 +1285,14 @@ function initializePlasmaBackground(config) {
           bx += (-pdy / pr) * fall * 0.6;
           by += (pdx / pr) * fall * 0.6;
         }
-        const rho = Math.hypot(particle.x - frc.cx, particle.y - frc.cy) || 1;
+        const rho = Math.hypot(particle.x - geom.cx, particle.y - geom.cy) || 1;
         let vx;
         let vy;
-        if (rho < frc.a * 0.96) {
+        if (rho < geom.a * 0.96) {
           // O 区：闭合磁面上的转子旋转——FRC 芯部实验里真实存在的旋转模式，越靠外越慢
-          const omega = 0.01 * speedFactor * (1.25 - (rho / frc.a) * 0.55);
-          vx = (-(particle.y - frc.cy) / rho) * omega * rho;
-          vy = ((particle.x - frc.cx) / rho) * omega * rho;
+          const omega = 0.01 * speedFactor * (1.25 - (rho / geom.a) * 0.55);
+          vx = (-(particle.y - geom.cy) / rho) * omega * rho;
+          vy = ((particle.x - geom.cx) / rho) * omega * rho;
         } else {
           // 芯外：沿磁场方向漂移，速度随场强变化，X 点附近自然减速
           const m = Math.hypot(bx, by) || 1e-6;
