@@ -1068,16 +1068,6 @@ function initializePlasmaBackground(config) {
     });
   }
 
-  // 轴向场强 Bx(x, r=0)：磁镜贡献为正（加强），FRC 环电流贡献为负（反向）
-  function axisBx(x) {
-    let bx = b0;
-    coils.forEach((coil) => {
-      const r2 = (x - coil.px) * (x - coil.px) + coil.h * coil.h + 900;
-      bx -= (coil.sign * 2 * coil.k * coil.h) / r2;
-    });
-    return bx;
-  }
-
   // 磁力线画在离屏层：只在尺寸/参数变化时重新积分，每帧只做一次贴图
   const staticLayer = document.createElement('canvas');
   const staticCtx = staticLayer.getContext('2d');
