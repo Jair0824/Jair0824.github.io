@@ -180,6 +180,7 @@ function renderEmptyRepeater(kind) {
 function renderEditor(data) {
   value('profile-name', data.profile.name);
   value('profile-mark', data.profile.mark);
+  value('profile-avatar', data.profile.avatar);
   value('profile-eyebrow', data.profile.eyebrow);
   value('profile-eyebrow-en', data.profile.eyebrowEn);
   value('profile-headline', data.profile.headline);
@@ -312,6 +313,7 @@ function collectContent() {
     profile: {
       ...content.profile,
       name: value('profile-name').trim(),
+      avatar: value('profile-avatar').trim(),
       mark: value('profile-mark').trim(),
       eyebrow: value('profile-eyebrow').trim(),
       eyebrowEn: value('profile-eyebrow-en').trim(),

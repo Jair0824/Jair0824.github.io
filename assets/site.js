@@ -794,8 +794,37 @@ function renderContact(data) {
   setText('footer-text', localized(data, 'footer'));
 }
 
+/**
+ * 头像：site.json 的 profile.avatar 配了图片就在圆形容器里显示照片，
+ * 否则保留等离子体球面动画。学术页与服务页共用同一个容器结构。
+ */
+function renderAvatar(data) {
+  const source = String(data.profile?.avatar || '').trim();
+  document.querySelectorAll('.profile-visual').forEach((holder) => {
+    const canvas = holder.querySelector('#plasma-portrait');
+    let photo = holder.querySelector('img.profile-photo');
+    holder.classList.toggle('has-avatar', Boolean(source));
+    if (!source) {
+      photo?.remove();
+      if (canvas) canvas.hidden = false;
+      return;
+    }
+    if (canvas) canvas.hidden = true;
+    if (!photo) {
+      photo = make('img', 'profile-photo');
+      holder.append(photo);
+    }
+    photo.src = source;
+    photo.alt = '';
+    photo.decoding = 'async';
+    holder.setAttribute('aria-label', String(data.profile?.name || ''));
+  });
+  return Boolean(source);
+}
+
 function renderSite(data) {
   applyInterfaceLanguage();
+  renderAvatar(data);
   const title = currentLanguage === 'en' ? data.meta.siteTitleEn : data.meta.siteTitle;
   const description = currentLanguage === 'en' ? data.meta.descriptionEn : data.meta.description;
   document.title = document.body.dataset.page === 'workstation'
@@ -1152,7 +1181,9 @@ async function loadSite() {
     siteData = await response.json();
     renderSite(siteData);
     initializePlasmaBackground(siteData.visual || {});
-    initializeProfileOrb(siteData.visual || {});
+    if (!String(siteData.profile?.avatar || '').trim()) {
+      initializeProfileOrb(siteData.visual || {});
+    }
     initializeNavigation();
   } catch (error) {
     console.error(error);

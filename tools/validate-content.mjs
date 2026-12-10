@@ -199,6 +199,9 @@ export function validateContent(data, { assetRoot = '' } = {}) {
   requireString(profile.headlineEn, '英文首页主标题');
   requireString(profile.introduction, '个人简介');
   requireString(profile.introductionEn, '英文个人简介');
+  const avatar = text(profile.avatar);
+  if (avatar && !REMOTE_URL_PATTERN.test(avatar) && !LOCAL_ASSET_PATTERN.test(avatar)) fail('头像地址无效');
+  validateLocalAsset(avatar, '头像地址', assetRoot);
 
   validateTextLines(data.focus, '关注方向');
   validateTextLines(data.focusEn, '关注方向（英文）');

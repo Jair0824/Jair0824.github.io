@@ -348,6 +348,21 @@ body > noscript {
   border-radius: 50%;
 }
 
+.profile-visual img.profile-photo {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+/* 显示照片时收起右上角的发光圆点，避免落在脸上像噪点 */
+.profile-visual.has-avatar::after {
+  display: none;
+}
+
 .identity-panel h1 {
   margin-bottom: 3px;
   color: var(--ink);

@@ -84,6 +84,10 @@
       "type": "object",
       "properties": {
         "name": { "type": "string" },
+        "avatar": {
+          "type": "string",
+          "description": "头像图片地址（如 assets/me.jpg）。留空时侧栏显示等离子体球面动画"
+        },
         "mark": { "type": "string" },
         "eyebrow": { "type": "string" },
         "eyebrowEn": { "type": "string" },

@@ -126,3 +126,13 @@ test('不传 assetRoot 时不做文件存在性检查（测试与快速校验不
   virtual.contact.resume = 'assets/not-exists.pdf';
   assert.doesNotThrow(() => validateContent(virtual));
 });
+
+test('头像可以是存在的本地文件；不存在的本地头像会被拦下', () => {
+  const ok = clone();
+  ok.profile.avatar = 'assets/me.jpg';
+  assert.doesNotThrow(() => validateContent(ok, { assetRoot: projectRoot }));
+
+  const broken = clone();
+  broken.profile.avatar = 'assets/not-exists.jpg';
+  assert.throws(() => validateContent(broken, { assetRoot: projectRoot }), /头像地址 指向的文件不存在/);
+});
