@@ -224,6 +224,9 @@ export function validateContent(data, { assetRoot = '' } = {}) {
     requireString(project?.title, `项目 ${index + 1} 名称`);
     requireString(project?.summary, `项目 ${index + 1} 说明`);
     requireUrl(project?.url, `项目 ${index + 1} 网址`);
+    const image = text(project?.image);
+    if (image && !REMOTE_URL_PATTERN.test(image) && !LOCAL_ASSET_PATTERN.test(image)) fail(`项目 ${index + 1} 配图地址无效`);
+    validateLocalAsset(image, `项目 ${index + 1} 配图`, assetRoot);
   });
   services.forEach((service, index) => {
     requireString(service?.title, `服务 ${index + 1} 标题`);

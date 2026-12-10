@@ -147,7 +147,16 @@
     },
     "projects": {
       "type": "array",
-      "items": { "type": "object", "required": ["title", "summary", "url"] }
+      "items": {
+        "type": "object",
+        "required": ["title", "summary", "url"],
+        "properties": {
+          "image": {
+            "type": "string",
+            "description": "可选项目配图（如 assets/shot.jpg）。留空时卡片使用内置占位视觉"
+          }
+        }
+      }
     },
     "services": {
       "type": "array",

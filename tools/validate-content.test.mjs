@@ -136,3 +136,13 @@ test('头像可以是存在的本地文件；不存在的本地头像会被拦�
   broken.profile.avatar = 'assets/not-exists.jpg';
   assert.throws(() => validateContent(broken, { assetRoot: projectRoot }), /头像地址 指向的文件不存在/);
 });
+
+test('项目配图必须是存在的本地文件或网址', () => {
+  const ok = clone();
+  ok.projects[0].image = 'assets/ustc-emblem.jpg';
+  assert.doesNotThrow(() => validateContent(ok, { assetRoot: projectRoot }));
+
+  const broken = clone();
+  broken.projects[0].image = 'assets/not-exists.png';
+  assert.throws(() => validateContent(broken, { assetRoot: projectRoot }), /项目 1 配图 指向的文件不存在/);
+});

@@ -81,7 +81,7 @@ const interfaceCopy = {
     contactNav: '联系',
     workEyebrow: 'INDEPENDENT WORK · 独立合作',
     workIdentityCopy: '独立开发与技术服务',
-    workHeadline: '把问题讲清楚，把结果做出来',
+    workHeadline: '物理/系统/运营/实践',
     workIntroduction: '这是我的独立工作入口，我利用科研训练、代码能力与 Agent 协作，为个人和小型团队完成数据分析、网站制作与物理辅导',
     viewServices: '查看可做的工作',
     discussProject: '沟通一个项目',
@@ -95,21 +95,12 @@ const interfaceCopy = {
     toolsValue: 'Agent 协作工作流',
     servicesKicker: 'WHAT I CAN DO',
     servicesTitle: '可承接的工作',
-    servicesIntro: '适合需求边界清楚、重视沟通与交付质量的中小型任务',
+    servicesIntro: '物理/系统/运营/实践',
     projectsKicker: 'SELECTED PROJECT',
     projectsTitle: '已完成案例',
-    projectsIntro: '真实上线的项目比功能清单更能说明工作方式',
-    processKicker: 'WORKING PROCESS',
-    processTitle: '简单、透明的合作过程',
-    processOneTitle: '明确需求',
-    processOneCopy: '先确认目标、交付物、周期与判断完成的标准',
-    processTwoTitle: '阶段预览',
-    processTwoCopy: '关键节点提供可查看的中间结果，及时校准方向',
-    processThreeTitle: '完整交付',
-    processThreeCopy: '交付成品、必要说明与可继续维护的文件',
+    projectsMoreTitle: '更多案例整理中',
+    projectsMoreCopy: '作品集还在完善，更多项目会陆续补充进来',
     contactKicker: 'START A CONVERSATION',
-    contactTitle: '先把你的问题发给我',
-    contactCopy: '请简单说明目标、现有材料和期望时间，我会先判断是否适合承接，再给出清晰的下一步',
     backAcademic: '返回研究'
   },
   en: {
@@ -187,7 +178,7 @@ const interfaceCopy = {
     contactNav: 'Contact',
     workEyebrow: 'INDEPENDENT WORK',
     workIdentityCopy: 'Independent development and technical services',
-    workHeadline: 'Clarify the problem. Deliver the result',
+    workHeadline: 'Physics / Systems / Operations / Practice',
     workIntroduction: 'This is my independent work portal, combining research training, coding, and agent workflows to help individuals and small teams with data analysis, website development, and physics tutoring',
     viewServices: 'View services',
     discussProject: 'Discuss a project',
@@ -201,21 +192,12 @@ const interfaceCopy = {
     toolsValue: 'Agent-assisted workflow',
     servicesKicker: 'WHAT I CAN DO',
     servicesTitle: 'Services',
-    servicesIntro: 'Best suited to small and medium assignments with clear scope, communication, and delivery standards',
+    servicesIntro: 'Physics / Systems / Operations / Practice',
     projectsKicker: 'SELECTED PROJECT',
     projectsTitle: 'Completed Work',
-    projectsIntro: 'A real, deployed project explains my working style better than a feature list',
-    processKicker: 'WORKING PROCESS',
-    processTitle: 'A simple, transparent process',
-    processOneTitle: 'Define',
-    processOneCopy: 'We first agree on the goal, deliverables, timeline, and acceptance criteria',
-    processTwoTitle: 'Preview',
-    processTwoCopy: 'Reviewable intermediate results are shared at key milestones to keep the direction aligned',
-    processThreeTitle: 'Deliver',
-    processThreeCopy: 'You receive the finished work, essential documentation, and maintainable source files',
+    projectsMoreTitle: 'More to Come',
+    projectsMoreCopy: 'The portfolio is still under construction — more stories are on the way',
     contactKicker: 'START A CONVERSATION',
-    contactTitle: 'Send me the problem first',
-    contactCopy: 'Briefly describe your goal, available materials, and expected timeline, and I will first assess the fit before suggesting a clear next step',
     backAcademic: 'Back to research'
   }
 };
@@ -647,15 +629,31 @@ function renderAcademic(data) {
   const credentialsList = document.getElementById('credential-list');
   credentialsList.replaceChildren(...education.map((item) => {
     const row = make('article', 'timeline-item');
-    row.append(make('time', 'timeline-period', localized(item, 'period')));
-    const copy = make('div', 'timeline-copy');
-    copy.append(make('h3', '', localized(item, 'institution')));
-    copy.append(make('p', 'timeline-degree', localized(item, 'degree')));
-    copy.append(make('p', 'timeline-detail', localized(item, 'details')));
+    // 左侧年份标尺（Anleeno Experience 的做法）：从时间段里取四位年份，中英文都适用
+    const year = (String(localized(item, 'period')).match(/\d{4}/) || [''])[0];
+    row.append(make('span', 'timeline-year', year));
+
+    const content = make('div', 'timeline-content');
+    const emblem = make('img', 'timeline-logo');
+    emblem.src = iconText(data, 'educationEmblem', 'assets/ustc-emblem.jpg');
+    emblem.alt = '';
+    emblem.loading = 'lazy';
+    emblem.width = 44;
+    emblem.height = 44;
+
+    const main = make('div', 'timeline-main');
+    const header = make('div', 'timeline-header');
+    const org = make('div', 'timeline-org');
+    org.append(make('h3', '', localized(item, 'institution')));
+    const degree = localized(item, 'degree');
+    if (degree) org.append(make('p', 'timeline-degree', degree));
+
+    const aside = make('div', 'timeline-aside');
+    aside.append(make('time', 'timeline-period', localized(item, 'period')));
     const advisor = String(item.advisor || '').trim();
     if (advisor) {
       const advisorLine = make('p', 'timeline-advisor');
-      advisorLine.append(`${activeCopy().advisorLabel || 'Advisor'} `);
+      advisorLine.append(`${activeCopy().advisorLabel || 'Advisor'} · `);
       if (item.advisorUrl) {
         const advisorLink = make('a', '', advisor);
         advisorLink.href = item.advisorUrl;
@@ -665,9 +663,20 @@ function renderAcademic(data) {
       } else {
         advisorLine.append(advisor);
       }
-      copy.append(advisorLine);
+      aside.append(advisorLine);
     }
-    row.append(copy);
+    header.append(org, aside);
+
+    // 明细列表：按全角分隔符拆成一条条（与 Anleeno 的 exp-details 结构一致）
+    const details = make('ul', 'timeline-details');
+    String(localized(item, 'details') || '').split('｜')
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .forEach((part) => details.append(make('li', '', part)));
+
+    main.append(header, details);
+    content.append(emblem, main);
+    row.append(content);
     return row;
   }));
 
@@ -707,37 +716,54 @@ function renderWorkstation(data) {
 
   const projectList = document.getElementById('project-list');
   projectList.replaceChildren(...(Array.isArray(data.projects) ? data.projects : []).map((project) => {
-    const article = make('article', 'project-item');
-    const preview = make('div', 'project-preview');
-    preview.setAttribute('aria-label', localized(project, 'title'));
-    const top = make('div', 'project-preview-top');
-    top.append(make('span', '', localized(project, 'visualLabel')), make('span', '', localized(project, 'visualMeta')));
-    const center = make('div', 'project-preview-center');
-    center.append(make('strong', '', localized(project, 'visualTitle')));
-    const bottom = make('div', 'project-preview-bottom');
-    let host = '';
-    try {
-      host = new URL(project.url).hostname.toUpperCase();
-    } catch {
-      // 网址写错时只让这一行留空，不要中断整页渲染
-      host = String(project.url || '');
+    // 卡片结构参考 Anleeno 的 Selected Projects：媒体框 + 分类标签 + 标题 + 描述 + 动作
+    const article = make('article', 'project-card');
+    const media = make('div', 'project-media');
+    const image = String(project.image || '').trim();
+    if (image) {
+      const img = make('img', 'project-image');
+      img.src = image;
+      img.alt = localized(project, 'title');
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      media.append(img);
+    } else {
+      // 没有配图时回落到内置的伪截图视觉
+      const preview = make('div', 'project-preview');
+      preview.setAttribute('aria-label', localized(project, 'title'));
+      const top = make('div', 'project-preview-top');
+      top.append(make('span', '', localized(project, 'visualLabel')), make('span', '', localized(project, 'visualMeta')));
+      const center = make('div', 'project-preview-center');
+      center.append(make('strong', '', localized(project, 'visualTitle')));
+      const bottom = make('div', 'project-preview-bottom');
+      let host = '';
+      try {
+        host = new URL(project.url).hostname.toUpperCase();
+      } catch {
+        // 网址写错时只让这一行留空，不要中断整页渲染
+        host = String(project.url || '');
+      }
+      bottom.append(make('span', '', host));
+      preview.append(top, center, bottom);
+      media.append(preview);
     }
-    bottom.append(make('span', '', host));
-    preview.append(top, center, bottom);
 
-    const copy = make('div', 'project-copy');
-    copy.append(make('p', 'project-status', localized(project, 'status')));
-    copy.append(make('h3', '', localized(project, 'title')));
-    copy.append(make('p', 'project-summary', localized(project, 'summary')));
+    const body = make('div', 'project-body');
+    const status = localized(project, 'status');
+    if (status) body.append(make('p', 'project-status', status));
+    body.append(make('h3', '', localized(project, 'title')));
+    body.append(make('p', 'project-summary', localized(project, 'summary')));
     const tags = make('div', 'tag-list');
     const selectedTags = currentLanguage === 'en' && Array.isArray(project.tagsEn) && project.tagsEn.length ? project.tagsEn : project.tags;
-    selectedTags.forEach((tag) => tags.append(make('span', '', tag)));
+    (Array.isArray(selectedTags) ? selectedTags : []).forEach((tag) => tags.append(make('span', '', tag)));
+    if (tags.childElementCount) body.append(tags);
     const link = make('a', 'project-link', `${localized(project, 'linkLabel')} ${iconText(data, 'external', '↗')}`);
     link.href = project.url;
     link.target = '_blank';
     link.rel = 'noreferrer';
-    copy.append(tags, link);
-    article.append(preview, copy);
+    body.append(link);
+
+    article.append(media, body);
     return article;
   }));
 }
