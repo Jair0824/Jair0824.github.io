@@ -91,13 +91,13 @@ if (personalToken && viewerLogin.toLowerCase() !== username.toLowerCase()) {
   throw new Error(`PERSONAL_GITHUB_TOKEN belongs to ${viewerLogin || 'an unknown account'}, not ${username}`);
 }
 
-// 浅色期刊主题下的热力图配色（GitHub 浅色日历的蓝色变体）
+// 玄光紫主题下的热力图配色（浅色纸面的紫色梯度）
 const colors = {
-  NONE: '#e9eef2',
-  FIRST_QUARTILE: '#c7dce8',
-  SECOND_QUARTILE: '#9cc3d8',
-  THIRD_QUARTILE: '#6ba3c2',
-  FOURTH_QUARTILE: '#3d6982'
+  NONE: '#edebf4',
+  FIRST_QUARTILE: '#d6cfef',
+  SECOND_QUARTILE: '#b4a6e0',
+  THIRD_QUARTILE: '#8d7ccd',
+  FOURTH_QUARTILE: '#5b4a9e'
 };
 const cellSize = 11;
 const gap = 3;
@@ -160,7 +160,7 @@ const svg = [
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" role="img" aria-labelledby="contribution-title contribution-description">`,
   `<title id="contribution-title">${calendar.totalContributions} GitHub contributions in the last year</title>`,
   `<desc id="contribution-description">Contribution calendar for ${escapeXml(username)}</desc>`,
-  '<style>text{fill:#7a8a96;font-family:"Times New Roman",Georgia,serif;font-size:10px}</style>',
+  '<style>text{fill:#8a86a3;font-family:"Times New Roman",Georgia,serif;font-size:10px}</style>',
   ...monthLabels,
   ...weekdayLabels,
   ...cells,

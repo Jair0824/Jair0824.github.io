@@ -6,14 +6,14 @@
     "siteTitleEn": "GarryLee | Plasma Physics & Diagnostics",
     "description": "中国科学技术大学 GarryLee 的个人学术主页，关注等离子体物理、空间环境观测与科学计算",
     "descriptionEn": "Academic homepage of GarryLee at the University of Science and Technology of China, focused on plasma physics, space-environment observations, and scientific computing",
-    "accent": "#4f7f99"
+    "accent": "#5b4a9e"
   },
   "visual": {
     "motionEnabled": true,
     "particleDensity": 280,
     "flowSpeed": 0.7,
-    "primaryColor": "#6f9db5",
-    "secondaryColor": "#4f7f99"
+    "primaryColor": "#7b68c8",
+    "secondaryColor": "#5b4a9e"
   },
   "githubContributions": {
     "enabled": true,

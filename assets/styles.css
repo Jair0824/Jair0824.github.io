@@ -1,20 +1,20 @@
 :root {
-  --background: #f8fafc;
+  --background: #faf9fc;
   --surface: #ffffff;
-  --surface-muted: #eef3f7;
-  --text-primary: #263746;
-  --text-secondary: #667788;
-  --accent: #4f7f99;
-  --accent-dark: #3d6982;
-  --border: #dde6ec;
+  --surface-muted: #f0eef7;
+  --text-primary: #2b2740;
+  --text-secondary: #6b6680;
+  --accent: #5b4a9e;
+  --accent-dark: #47397f;
+  --border: #e2dfec;
   --bg: var(--background);
   --panel: rgb(255 255 255 / 0.78);
   --panel-strong: var(--surface);
   --ink: var(--text-primary);
   --text: var(--text-secondary);
-  --muted: #8291a0;
-  --line: rgb(221 230 236 / 0.9);
-  --line-strong: rgb(111 157 181 / 0.55);
+  --muted: #8a86a3;
+  --line: rgb(226 222 238 / 0.9);
+  --line-strong: rgb(91 74 158 / 0.45);
   --coral: var(--accent-dark);
   --gold: var(--accent);
   --serif-cn: "Times New Roman", "STZhongsong", "STSong", "Noto Serif CJK", "Noto Serif SC", "PMingLiu", "SimSun", "WenQuanYi Bitmap Song", Times, serif;
@@ -155,7 +155,7 @@ body > noscript {
   top: 0;
   z-index: 20;
   border-bottom: 1px solid var(--line);
-  background: rgb(248 250 252 / 0.82);
+  background: rgb(250 249 252 / 0.82);
   backdrop-filter: blur(16px);
 }
 
@@ -279,13 +279,14 @@ body > noscript {
   padding-block: 28px 36px;
 }
 
+/* 面板去底色：内容直接坐在纸面上，层次靠留白与发丝线（融合感优先） */
 .identity-panel,
 .content-panel {
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: rgb(255 255 255 / 0.76);
-  box-shadow: 0 10px 34px rgb(38 55 70 / 0.09);
-  backdrop-filter: blur(10px);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
 }
 
 .identity-panel {
@@ -311,10 +312,10 @@ body > noscript {
   width: 158px;
   aspect-ratio: 1;
   margin: 2px auto 23px;
-  border: 1px solid rgb(111 157 181 / 0.62);
+  border: 1px solid rgb(91 74 158 / 0.62);
   border-radius: 50%;
   background: rgb(248 250 252 / 0.84);
-  box-shadow: 0 0 0 7px rgb(111 157 181 / 0.07), 0 12px 38px rgb(111 157 181 / 0.16);
+  box-shadow: 0 0 0 7px rgb(91 74 158 / 0.07), 0 12px 38px rgb(91 74 158 / 0.16);
 }
 
 .profile-visual::before,
@@ -328,7 +329,7 @@ body > noscript {
 
 .profile-visual::before {
   inset: 7px;
-  border: 1px solid rgb(79 127 153 / 0.3);
+  border: 1px solid rgb(71 57 127 / 0.3);
 }
 
 .profile-visual::after {
@@ -493,7 +494,7 @@ body > noscript {
   border-radius: 50%;
   background: #ffffff;
   object-fit: cover;
-  box-shadow: 0 0 0 2px rgb(126 226 192 / 0.08), 0 4px 14px rgb(0 0 0 / 0.22);
+  box-shadow: 0 0 0 2px rgb(91 74 158 / 0.10), 0 4px 14px rgb(0 0 0 / 0.10);
 }
 
 .sidebar-education-item strong,
@@ -576,7 +577,7 @@ body > noscript {
   height: 6px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 10px rgb(111 157 181 / 0.34);
+  box-shadow: 0 0 10px rgb(91 74 158 / 0.34);
 }
 
 .work-identity .identity-meta {
@@ -825,7 +826,7 @@ body > noscript {
 
 .timeline-advisor a {
   color: var(--accent-dark);
-  border-bottom: 1px solid rgb(111 157 181 / 0.42);
+  border-bottom: 1px solid rgb(91 74 158 / 0.42);
   transition: color 160ms ease, border-color 160ms ease;
 }
 
@@ -1165,9 +1166,9 @@ body > noscript {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: rgb(255 255 255 / 0.02);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .project-media {
@@ -1175,7 +1176,7 @@ body > noscript {
   aspect-ratio: 16 / 10;
   overflow: hidden;
   border-bottom: 1px solid var(--line);
-  background: rgb(238 243 247 / 0.5);
+  background: transparent;
 }
 
 .project-image {
@@ -1202,9 +1203,9 @@ body > noscript {
   justify-content: space-between;
   overflow: hidden;
   padding: 17px;
-  border: 1px solid rgb(111 157 181 / 0.34);
-  border-radius: 6px;
-  background: rgb(238 243 247 / 0.86);
+  border: 0;
+  border-radius: 0;
+  background: rgb(91 74 158 / 0.05);
 }
 
 .project-preview::before {
@@ -1212,7 +1213,7 @@ body > noscript {
   position: absolute;
   inset: 0;
   opacity: 0.3;
-  background-image: linear-gradient(rgb(111 157 181 / 0.16) 1px, transparent 1px), linear-gradient(90deg, rgb(111 157 181 / 0.16) 1px, transparent 1px);
+  background-image: linear-gradient(rgb(91 74 158 / 0.12) 1px, transparent 1px), linear-gradient(90deg, rgb(91 74 158 / 0.12) 1px, transparent 1px);
   background-size: 28px 28px;
   mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 72%, transparent);
 }
@@ -1261,7 +1262,7 @@ body > noscript {
 .project-status {
   margin-bottom: 10px;
   padding: 3px 10px;
-  border: 1px solid rgb(111 157 181 / 0.4);
+  border: 1px solid rgb(91 74 158 / 0.4);
   border-radius: 999px;
   color: var(--accent);
   font-size: 10.5px;
@@ -1302,7 +1303,7 @@ body > noscript {
 .project-link {
   margin-top: auto;
   padding: 6px 13px;
-  border: 1px solid rgb(111 157 181 / 0.45);
+  border: 1px solid rgb(91 74 158 / 0.45);
   border-radius: 5px;
   color: var(--accent);
   font-size: 12.5px;
@@ -1312,7 +1313,7 @@ body > noscript {
 .project-link:hover {
   color: var(--ink);
   border-color: var(--accent);
-  background: rgb(111 157 181 / 0.08);
+  background: rgb(91 74 158 / 0.08);
 }
 
 .projects-more {
@@ -1407,7 +1408,7 @@ body > noscript {
   border: 1px solid var(--coral);
   border-radius: 5px;
   color: var(--ink);
-  background: #f3f7fa;
+  background: #f4f2fa;
   font-size: 12px;
 }
 
@@ -1763,8 +1764,8 @@ body > noscript {
   position: absolute;
   inset: -20%;
   background:
-    radial-gradient(ellipse at 85% 10%, rgb(111 157 181 / 0.10), transparent 44%),
-    radial-gradient(ellipse at 6% 92%, rgb(79 127 153 / 0.07), transparent 46%);
+    radial-gradient(ellipse at 85% 10%, rgb(91 74 158 / 0.10), transparent 44%),
+    radial-gradient(ellipse at 6% 92%, rgb(71 57 127 / 0.07), transparent 46%);
 }
 
 /* FRC 磁面纹样：一组嵌套的闭合通量面（场反位型的标志几何），向右上倾斜、只留很低的透明度 */
@@ -1780,12 +1781,12 @@ body > noscript {
 
 .frc-motif ellipse {
   fill: none;
-  stroke: rgb(111 157 181 / 0.32);
+  stroke: rgb(91 74 158 / 0.32);
   stroke-width: 1;
 }
 
 .frc-motif ellipse:nth-of-type(even) {
-  stroke: rgb(79 127 153 / 0.22);
+  stroke: rgb(71 57 127 / 0.22);
 }
 
 /* 粒子流场：浅色下改用正片叠底，成为纸面上的淡蓝等离子体痕 */

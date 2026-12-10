@@ -857,7 +857,7 @@ function renderSite(data) {
     ? (activeCopy().workPageTitle || (currentLanguage === 'en' ? 'GarryLee | Independent Work' : 'GarryLee | 独立合作'))
     : title;
   document.querySelector('meta[name="description"]').setAttribute('content', description);
-  document.documentElement.style.setProperty('--accent', data.meta.accent || '#6f9db5');
+  document.documentElement.style.setProperty('--accent', data.meta.accent || '#5b4a9e');
 
   renderSidebar(data);
   if (document.body.dataset.page === 'academic') renderAcademic(data);
@@ -882,8 +882,8 @@ function colorToRgb(hex, fallback) {
  * 另两种色调由这两个颜色混合而来，避免在 JS 里再硬编码一份调色板。
  */
 function auroraPalette(config) {
-  const primary = colorToRgb(config?.primaryColor, [126, 226, 192]);
-  const secondary = colorToRgb(config?.secondaryColor, [102, 213, 230]);
+  const primary = colorToRgb(config?.primaryColor, [123, 104, 200]);
+  const secondary = colorToRgb(config?.secondaryColor, [91, 74, 158]);
   const blend = (from, to, ratio) => from.map((value, index) => Math.round(value + (to[index] - value) * ratio));
   return [
     primary,
