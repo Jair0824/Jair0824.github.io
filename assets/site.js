@@ -98,8 +98,6 @@ const interfaceCopy = {
     servicesIntro: '物理/系统/运营/实践',
     projectsKicker: 'SELECTED PROJECT',
     projectsTitle: '已完成案例',
-    projectsMoreTitle: '更多案例整理中',
-    projectsMoreCopy: '作品集还在完善，更多项目会陆续补充进来',
     contactKicker: 'START A CONVERSATION',
     backAcademic: '返回研究'
   },
@@ -195,8 +193,6 @@ const interfaceCopy = {
     servicesIntro: 'Physics / Systems / Operations / Practice',
     projectsKicker: 'SELECTED PROJECT',
     projectsTitle: 'Completed Work',
-    projectsMoreTitle: 'More to Come',
-    projectsMoreCopy: 'The portfolio is still under construction — more stories are on the way',
     contactKicker: 'START A CONVERSATION',
     backAcademic: 'Back to research'
   }

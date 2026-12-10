@@ -1340,24 +1340,6 @@ body > noscript {
   background: rgb(91 74 158 / 0.08);
 }
 
-.projects-more {
-  margin-top: 22px;
-}
-
-.projects-more h3 {
-  margin: 0;
-  color: var(--text);
-  font-size: 14px;
-  font-weight: 400;
-}
-
-.projects-more p {
-  margin: 4px 0 0;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.7;
-}
-
 .contact-block {
   background: transparent;
 }
