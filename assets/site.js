@@ -1033,7 +1033,7 @@ function initializePlasmaBackground(config) {
   //   两端各一对：磁镜线圈（轴两端场强翘起，开放场线在镜喉收缩）
   // 场强由电流丝解析叠加；轴向零点（X 点）数值求出——磁镜场会把它们推得稍靠外。
   const coils = [];
-  const geom = { cx: 0, cy: 0, a: 0, L: 0, nulls: [] };
+  const geom = { cx: 0, cy: 0, a: 0, L: 0 };
   const b0 = 1;
 
   function placeField(w, h) {
@@ -1076,32 +1076,6 @@ function initializePlasmaBackground(config) {
       bx -= (coil.sign * 2 * coil.k * coil.h) / r2;
     });
     return bx;
-  }
-
-  // 求轴向零点（X 点）：扫描变号区间后二分
-  function findAxisNulls() {
-    geom.nulls = [];
-    const step = 4;
-    const x0 = Math.max(0, geom.cx - geom.L - geom.a);
-    const x1 = Math.min(width, geom.cx + geom.L + geom.a);
-    let prev = axisBx(x0);
-    for (let x = x0 + step; x <= x1; x += step) {
-      const cur = axisBx(x);
-      if ((prev < 0) !== (cur < 0)) {
-        let lo = x - step;
-        let hi = x;
-        for (let i = 0; i < 22; i += 1) {
-          const mid = (lo + hi) / 2;
-          if (axisBx(lo) * axisBx(mid) <= 0) hi = mid;
-          else lo = mid;
-        }
-        const nx = (lo + hi) / 2;
-        if (geom.nulls.length === 0 || Math.abs(nx - geom.nulls[geom.nulls.length - 1]) > 20) {
-          geom.nulls.push(nx);
-        }
-      }
-      prev = cur;
-    }
   }
 
   // 磁力线画在离屏层：只在尺寸/参数变化时重新积分，每帧只做一次贴图
@@ -1173,7 +1147,7 @@ function initializePlasmaBackground(config) {
       staticCtx.stroke();
     });
 
-    // 几何轴（点划）与磁零点：X 点由数值求出，O 点居中
+    // 几何轴（点划线）
     staticCtx.strokeStyle = `rgba(${secondary.join(', ')}, 0.18)`;
     staticCtx.setLineDash([2, 7]);
     staticCtx.beginPath();
@@ -1181,47 +1155,6 @@ function initializePlasmaBackground(config) {
     staticCtx.lineTo(width, geom.cy);
     staticCtx.stroke();
     staticCtx.setLineDash([]);
-
-    staticCtx.strokeStyle = `rgba(${primary.join(', ')}, 0.5)`;
-    staticCtx.lineWidth = 1.2;
-    geom.nulls.forEach((nx) => {
-      staticCtx.beginPath();
-      staticCtx.moveTo(nx - 4, geom.cy - 4);
-      staticCtx.lineTo(nx + 4, geom.cy + 4);
-      staticCtx.moveTo(nx + 4, geom.cy - 4);
-      staticCtx.lineTo(nx - 4, geom.cy + 4);
-      staticCtx.stroke();
-    });
-    staticCtx.fillStyle = `rgba(${primary.join(', ')}, 0.6)`;
-    staticCtx.beginPath();
-    staticCtx.arc(geom.cx, geom.cy, 2.4, 0, Math.PI * 2);
-    staticCtx.fill();
-
-    // 磁镜线圈截面记号：⊙ 电流出纸面，⊗ 电流入纸面（两端各一对）
-    coils.forEach((coil) => {
-      if (coil.sign >= 0) return;
-      staticCtx.strokeStyle = `rgba(${primary.join(', ')}, 0.45)`;
-      const symbol = (x, y, outward) => {
-        staticCtx.beginPath();
-        staticCtx.arc(x, y, 3.5, 0, Math.PI * 2);
-        staticCtx.stroke();
-        if (outward) {
-          staticCtx.fillStyle = `rgba(${primary.join(', ')}, 0.45)`;
-          staticCtx.beginPath();
-          staticCtx.arc(x, y, 1.1, 0, Math.PI * 2);
-          staticCtx.fill();
-        } else {
-          staticCtx.beginPath();
-          staticCtx.moveTo(x - 2, y - 2);
-          staticCtx.lineTo(x + 2, y + 2);
-          staticCtx.moveTo(x + 2, y - 2);
-          staticCtx.lineTo(x - 2, y + 2);
-          staticCtx.stroke();
-        }
-      };
-      symbol(coil.px, coil.py - coil.h, false);
-      symbol(coil.px, coil.py + coil.h, true);
-    });
   }
 
   window.addEventListener('pointermove', (event) => {
@@ -1257,7 +1190,6 @@ function initializePlasmaBackground(config) {
     canvas.style.height = `${height}px`;
     context.setTransform(scale, 0, 0, scale, 0, 0);
     placeField(width, height);
-    findAxisNulls();
     renderStaticLayer();
     const count = Math.round(density * (width < 700 ? 0.55 : 1));
     particles = Array.from({ length: count }, () => {
