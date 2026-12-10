@@ -721,12 +721,19 @@ function renderWorkstation(data) {
     const media = make('div', 'project-media');
     const image = String(project.image || '').trim();
     if (image) {
+      // 背景垫一层同图高斯模糊（Anleeno 的做法），实图按原比例居中，不裁切
+      const backdrop = make('img', 'project-image-backdrop');
+      backdrop.src = image;
+      backdrop.alt = '';
+      backdrop.setAttribute('aria-hidden', 'true');
+      backdrop.loading = 'lazy';
+      backdrop.decoding = 'async';
       const img = make('img', 'project-image');
       img.src = image;
       img.alt = localized(project, 'title');
       img.loading = 'lazy';
       img.decoding = 'async';
-      media.append(img);
+      media.append(backdrop, img);
     } else {
       // 没有配图时回落到内置的伪截图视觉
       const preview = make('div', 'project-preview');
