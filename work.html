@@ -13,12 +13,24 @@
 <body data-page="workstation">
   <div class="background-field" aria-hidden="true">
     <canvas class="particle-beam-background" id="plasma-background"></canvas>
-    <svg class="frc-motif" viewBox="0 0 640 400" focusable="false">
-      <ellipse cx="320" cy="200" rx="300" ry="92"/>
-      <ellipse cx="320" cy="200" rx="238" ry="70"/>
-      <ellipse cx="320" cy="200" rx="176" ry="50"/>
-      <ellipse cx="320" cy="200" rx="118" ry="32"/>
-      <ellipse cx="320" cy="200" rx="64" ry="17"/>
+    <svg class="frc-motif" viewBox="0 0 640 420" focusable="false">
+      <!-- 外部开放磁力线：轴向磁场绕过分隔面（反向区外） -->
+      <path d="M 0 150 C 150 150 210 66 320 66 C 430 66 490 150 640 150"/>
+      <path d="M 0 104 C 170 104 240 30 320 30 C 400 30 470 104 640 104"/>
+      <path d="M 0 270 C 150 270 210 354 320 354 C 430 354 490 270 640 270"/>
+      <path d="M 0 316 C 170 316 240 390 320 390 C 400 390 470 316 640 316"/>
+      <!-- 分隔面 separatrix：两端 X 点之间的闭合纺锤面 -->
+      <path class="frc-separatrix" d="M 200 210 C 222 128 276 92 320 92 C 364 92 418 128 440 210"/>
+      <path class="frc-separatrix" d="M 200 210 C 222 292 276 328 320 328 C 364 328 418 292 440 210"/>
+      <!-- 内部闭合磁面：围绕 O 点的闭合通量面 -->
+      <ellipse cx="320" cy="210" rx="86" ry="58"/>
+      <ellipse cx="320" cy="210" rx="56" ry="36"/>
+      <ellipse cx="320" cy="210" rx="28" ry="17"/>
+      <!-- 几何轴与磁零点：O 点在心，X 点在两端 -->
+      <line class="frc-axis" x1="0" y1="210" x2="640" y2="210"/>
+      <circle class="frc-opoint" cx="320" cy="210" r="2.5"/>
+      <path class="frc-xpoint" d="M 193 203 l 14 14 M 207 203 l -14 14"/>
+      <path class="frc-xpoint" d="M 433 203 l 14 14 M 447 203 l -14 14"/>
     </svg>
   </div>
   <a class="skip-link" href="#main" data-i18n="skip">跳到正文</a>

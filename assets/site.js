@@ -1176,6 +1176,26 @@ function initializePlasmaBackground(config) {
   });
 }
 
+/**
+ * 滚动渐现：只做"点亮"，不藏内容——
+ * 只有在 JS 正常、且用户没有关闭动效时才加 has-reveal，任何一步失败内容都直接可见。
+ */
+function initializeRevealMotion() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!('IntersectionObserver' in window)) return;
+  const blocks = [...document.querySelectorAll('.content-block')];
+  if (!blocks.length) return;
+  document.body.classList.add('has-reveal');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add('is-visible');
+      observer.unobserve(entry.target);
+    });
+  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.05 });
+  blocks.forEach((block) => observer.observe(block));
+}
+
 function initializeNavigation() {
   const links = [...document.querySelectorAll('.site-nav a[href^="#"]')].filter((link) => !link.hidden);
   if (!links.length) return;
@@ -1211,6 +1231,7 @@ async function loadSite() {
       initializeProfileOrb(siteData.visual || {});
     }
     initializeNavigation();
+    initializeRevealMotion();
   } catch (error) {
     console.error(error);
     document.body.classList.add('content-error');
