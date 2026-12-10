@@ -1163,9 +1163,10 @@ body > noscript {
 }
 
 /* 已完成案例：参考 Anleeno Selected Projects —— 卡片网格 + 媒体框 + 分类标签 + 动作按钮 */
+/* auto-fill：单张卡也保持栏宽（不撑满整行），媒体框比例与 Anleeno 的多栏卡片一致 */
 .project-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: 18px;
 }
 
