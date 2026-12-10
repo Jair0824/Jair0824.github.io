@@ -1013,19 +1013,144 @@ function initializePlasmaBackground(config) {
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const motionEnabled = config.motionEnabled !== false && !reducedMotion;
-  // 背景流场与球面共用同一份配色来源
   const palette = auroraPalette(config);
   const primary = palette[0];
   const secondary = palette[1];
-  const density = Math.max(70, Math.min(280, Number(config.particleDensity) || 180));
-  const speed = Math.max(0.2, Math.min(1.2, Number(config.flowSpeed) || 0.55));
+  const density = Math.max(50, Math.min(240, Number(config.particleDensity) || 180));
+  const speedFactor = Math.max(0.2, Math.min(1.2, Number(config.flowSpeed) || 0.55));
   let width = 0;
   let height = 0;
-  let stars = [];
   let particles = [];
   let frameId = 0;
   let lastTime = performance.now();
   const pointer = { x: -9999, y: -9999, target: 0, current: 0 };
+  const tmpA = [0, 0];
+  const tmpB = [0, 0];
+
+  // —— FRC（场反位形）磁场模型 ——
+  // 真空轴向均匀场 + 环向电流环（截面上中面上下的一对镜像反平行电流丝）。
+  // 叠加后中心区磁场反向（O 区），几何轴上出现一对解析可求的 X 点（|dx| = a），
+  // 分隔面从 X 点穿过——标准教科书里的 FRC 截面拓扑。
+  const frc = {
+    cx: 0,
+    cy: 0,
+    a: 0,
+    h: 0,
+    k: 0,
+    b0: 1,
+    place(w, h) {
+      this.cx = w * 0.66;
+      this.cy = h * 0.46;
+      this.a = Math.min(w, h) * 0.17;
+      this.h = this.a * 0.62;
+      // 调电流强度，让轴上零点恰好落在 |dx| = a 处
+      this.k = (this.b0 * (this.a * this.a + this.h * this.h)) / (2 * this.h);
+    },
+    at(x, y, out) {
+      const dxL = x - this.cx;
+      const dyL = y - (this.cy - this.h);
+      const dxR = x - this.cx;
+      const dyR = y - (this.cy + this.h);
+      const r2L = dxL * dxL + dyL * dyL + 900;
+      const r2R = dxR * dxR + dyR * dyR + 900;
+      out[0] = this.b0 - (this.k * dyL) / r2L + (this.k * dyR) / r2R;
+      out[1] = (this.k * dxL) / r2L - (this.k * dxR) / r2R;
+    }
+  };
+
+  // 磁力线画在离屏层：只在尺寸/参数变化时重新积分，每帧只做一次贴图
+  const staticLayer = document.createElement('canvas');
+  const staticCtx = staticLayer.getContext('2d');
+
+  // 从种子点沿磁场方向积分磁力线（RK2 中点法）
+  function integrate(sx, sy, direction, maxSteps) {
+    let x = sx;
+    let y = sy;
+    const pts = [x, y];
+    const step = 7;
+    for (let i = 0; i < maxSteps; i += 1) {
+      frc.at(x, y, tmpA);
+      let m = Math.hypot(tmpA[0], tmpA[1]) || 1e-6;
+      const midX = x + (tmpA[0] / m) * step * 0.5 * direction;
+      const midY = y + (tmpA[1] / m) * step * 0.5 * direction;
+      frc.at(midX, midY, tmpB);
+      m = Math.hypot(tmpB[0], tmpB[1]) || 1e-6;
+      x += (tmpB[0] / m) * step * direction;
+      y += (tmpB[1] / m) * step * direction;
+      pts.push(x, y);
+      if (x < -80 || x > width + 80 || y < -80 || y > height + 80) break;
+      const backX = x - sx;
+      const backY = y - sy;
+      if (i > 24 && backX * backX + backY * backY < 49) break;
+    }
+    return pts;
+  }
+
+  function renderStaticLayer() {
+    const scale = Math.min(devicePixelRatio || 1, 2);
+    staticLayer.width = Math.round(width * scale);
+    staticLayer.height = Math.round(height * scale);
+    staticCtx.setTransform(scale, 0, 0, scale, 0, 0);
+    staticCtx.clearRect(0, 0, width, height);
+    staticCtx.lineWidth = 1;
+    staticCtx.lineJoin = 'round';
+
+    // 芯内闭合磁面：围绕 O 点的嵌套磁面（Solov'ev 平衡的典型形状）
+    for (let i = 0; i < 5; i += 1) {
+      const t = 0.22 + i * 0.15;
+      staticCtx.strokeStyle = `rgba(${primary.join(', ')}, ${0.26 - i * 0.035})`;
+      staticCtx.beginPath();
+      staticCtx.ellipse(frc.cx, frc.cy, frc.a * t, frc.a * t * 0.78, 0, 0, Math.PI * 2);
+      staticCtx.stroke();
+    }
+
+    // 分隔面（虚线）：穿过两个 X 点的闭合边界
+    staticCtx.strokeStyle = `rgba(${primary.join(', ')}, 0.3)`;
+    staticCtx.setLineDash([6, 6]);
+    staticCtx.beginPath();
+    staticCtx.ellipse(frc.cx, frc.cy, frc.a, frc.a * 0.78, 0, 0, Math.PI * 2);
+    staticCtx.stroke();
+    staticCtx.setLineDash([]);
+
+    // 芯外开放磁力线：真空场 + 电流环的合成场，从种子点数值积分
+    const seeds = [];
+    const rows = 9;
+    for (let i = 0; i < rows; i += 1) seeds.push([-40, (height / (rows + 1)) * (i + 1)]);
+    seeds.push([frc.cx, frc.cy - frc.a * 1.4], [frc.cx, frc.cy + frc.a * 1.4]);
+    seeds.forEach((seed, index) => {
+      const color = index % 2 === 0 ? primary : secondary;
+      staticCtx.strokeStyle = `rgba(${color.join(', ')}, ${index % 2 === 0 ? 0.16 : 0.1})`;
+      const pts = integrate(seed[0], seed[1], 1, 900);
+      staticCtx.beginPath();
+      staticCtx.moveTo(pts[0], pts[1]);
+      for (let i = 2; i < pts.length; i += 2) staticCtx.lineTo(pts[i], pts[i + 1]);
+      staticCtx.stroke();
+    });
+
+    // 几何轴（点划）与磁零点：X 点在轴上 ±a，O 点居中
+    staticCtx.strokeStyle = `rgba(${secondary.join(', ')}, 0.18)`;
+    staticCtx.setLineDash([2, 7]);
+    staticCtx.beginPath();
+    staticCtx.moveTo(0, frc.cy);
+    staticCtx.lineTo(width, frc.cy);
+    staticCtx.stroke();
+    staticCtx.setLineDash([]);
+
+    staticCtx.strokeStyle = `rgba(${primary.join(', ')}, 0.5)`;
+    staticCtx.lineWidth = 1.2;
+    [frc.cx - frc.a, frc.cx + frc.a].forEach((x) => {
+      staticCtx.beginPath();
+      staticCtx.moveTo(x - 4, frc.cy - 4);
+      staticCtx.lineTo(x + 4, frc.cy + 4);
+      staticCtx.moveTo(x + 4, frc.cy - 4);
+      staticCtx.lineTo(x - 4, frc.cy + 4);
+      staticCtx.stroke();
+    });
+    staticCtx.fillStyle = `rgba(${primary.join(', ')}, 0.6)`;
+    staticCtx.beginPath();
+    staticCtx.arc(frc.cx, frc.cy, 2.4, 0, Math.PI * 2);
+    staticCtx.fill();
+  }
 
   window.addEventListener('pointermove', (event) => {
     pointer.x = event.clientX;
@@ -1037,16 +1162,17 @@ function initializePlasmaBackground(config) {
     pointer.target = 0;
   }, { passive: true });
 
-  function resetParticle(particle, randomizeX = true) {
-    particle.x = randomizeX ? Math.random() * width : -8;
+  function resetParticle(particle) {
+    particle.x = Math.random() * width;
     particle.y = Math.random() * height;
-    particle.radius = 0.5 + Math.random() * 1.1;
-    const colorRoll = Math.random();
-    particle.color = colorRoll < 0.48 ? palette[0]
-      : colorRoll < 0.8 ? palette[1]
-        : colorRoll < 0.96 ? palette[2] : palette[3];
-    particle.alpha = 0.18 + Math.random() * 0.24;
-    particle.drift = Math.random() * Math.PI * 2;
+    particle.life = 6000 + Math.random() * 14000;
+    particle.size = 0.6 + Math.random() * 0.9;
+    particle.vpar = 0.6 + Math.random() * 0.7;
+    particle.vx = 0;
+    particle.vy = 0;
+    const roll = Math.random();
+    particle.color = roll < 0.55 ? primary : roll < 0.85 ? secondary : palette[3];
+    particle.alpha = 0.16 + Math.random() * 0.22;
   }
 
   function resize() {
@@ -1058,14 +1184,8 @@ function initializePlasmaBackground(config) {
     canvas.style.width = `${width}px`;
     canvas.style.height = `${height}px`;
     context.setTransform(scale, 0, 0, scale, 0, 0);
-    const starCount = Math.round((width * height) / 10500);
-    stars = Array.from({ length: Math.max(55, Math.min(170, starCount)) }, () => ({
-      x: Math.random() * width,
-      y: Math.random() * height,
-      radius: 0.35 + Math.random() * 0.8,
-      alpha: 0.11 + Math.random() * 0.3,
-      phase: Math.random() * Math.PI * 2
-    }));
+    frc.place(width, height);
+    renderStaticLayer();
     const count = Math.round(density * (width < 700 ? 0.55 : 1));
     particles = Array.from({ length: count }, () => {
       const particle = {};
@@ -1074,73 +1194,57 @@ function initializePlasmaBackground(config) {
     });
   }
 
-  function fieldAngle(x, y, time) {
-    const a = Math.sin(x * 0.0043 + time * 0.00009);
-    const b = Math.cos(y * 0.0052 - time * 0.00007);
-    const c = Math.sin((x + y) * 0.002 + time * 0.00005);
-    return (a + b + c * 0.65) * 1.35;
-  }
-
-  function drawStars(time) {
-    stars.forEach((star) => {
-      const pulse = 0.72 + Math.sin(time * 0.00055 + star.phase) * 0.28;
-      context.fillStyle = `rgba(${palette[1].join(', ')}, ${star.alpha * pulse * 0.72})`;
-      context.beginPath();
-      context.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
-      context.fill();
-    });
-  }
-
-  function drawFieldLines(time) {
-    context.save();
-    for (let line = 0; line < 7; line += 1) {
-      const color = line === 2 || line === 5 ? secondary : primary;
-      const lineAlpha = line === 3 ? 0.42 : (line === 2 || line === 5 ? 0.3 : 0.23);
-      context.strokeStyle = `rgba(${color.join(', ')}, ${lineAlpha})`;
-      context.lineWidth = line === 3 ? 1.35 : 0.85;
-      context.shadowBlur = line === 2 || line === 5 ? 8 : 4;
-      context.shadowColor = `rgba(${color.join(', ')}, ${lineAlpha * 0.72})`;
-      context.beginPath();
-      for (let x = -16; x <= width + 16; x += 13) {
-        const baseline = height * (0.08 + line * 0.145);
-        const wave = Math.sin(x * 0.0055 + line * 0.92 + time * 0.00006) * (23 + line * 2);
-        const drift = Math.cos(x * 0.0022 - time * 0.00004 + line) * 17;
-        const y = baseline + wave + drift;
-        if (x === -16) context.moveTo(x, y);
-        else context.lineTo(x, y);
-      }
-      context.stroke();
-    }
-    context.shadowBlur = 0;
-    context.restore();
-  }
-
   function drawParticles(time, delta, move) {
     pointer.current += (pointer.target - pointer.current) * 0.08;
+    const dt = Math.min(34, delta) / 16.7;
     particles.forEach((particle) => {
-      const angle = fieldAngle(particle.x, particle.y, time) + Math.sin(particle.drift + time * 0.0001) * 0.12;
       if (move) {
-        const dx = particle.x - pointer.x;
-        const dy = particle.y - pointer.y;
-        const distance = Math.sqrt(dx * dx + dy * dy);
-        if (pointer.current > 0.01 && distance < 130 && distance > 0.01) {
-          const falloff = (1 - distance / 130) ** 2 * pointer.current * 1.8;
-          particle.x += (dx / distance) * falloff;
-          particle.y += (dy / distance) * falloff;
+        frc.at(particle.x, particle.y, tmpA);
+        let bx = tmpA[0];
+        let by = tmpA[1];
+        // 指针 = 局部磁扰动：带电粒子绕行偏转（垂直于径向），而非被直接推开
+        const pdx = particle.x - pointer.x;
+        const pdy = particle.y - pointer.y;
+        const pr2 = pdx * pdx + pdy * pdy;
+        if (pointer.current > 0.01 && pr2 < 40000 && pr2 > 1) {
+          const fall = pointer.current / (1 + pr2 / 8100);
+          const pr = Math.sqrt(pr2);
+          bx += (-pdy / pr) * fall * 0.6;
+          by += (pdx / pr) * fall * 0.6;
         }
-        particle.x += (Math.cos(angle) * 0.26 + 0.29) * speed * delta * 0.055;
-        particle.y += Math.sin(angle) * 0.24 * speed * delta * 0.055;
-        if (particle.x > width + 10 || particle.y < -10 || particle.y > height + 10) resetParticle(particle, false);
+        const rho = Math.hypot(particle.x - frc.cx, particle.y - frc.cy) || 1;
+        let vx;
+        let vy;
+        if (rho < frc.a * 0.96) {
+          // O 区：闭合磁面上的转子旋转——FRC 芯部实验里真实存在的旋转模式，越靠外越慢
+          const omega = 0.01 * speedFactor * (1.25 - (rho / frc.a) * 0.55);
+          vx = (-(particle.y - frc.cy) / rho) * omega * rho;
+          vy = ((particle.x - frc.cx) / rho) * omega * rho;
+        } else {
+          // 芯外：沿磁场方向漂移，速度随场强变化，X 点附近自然减速
+          const m = Math.hypot(bx, by) || 1e-6;
+          const v = Math.min(1.6, 0.25 + m * 0.9) * particle.vpar * speedFactor;
+          vx = (bx / m) * v;
+          vy = (by / m) * v;
+        }
+        particle.x += vx * dt;
+        particle.y += vy * dt;
+        particle.life -= delta;
+        if (particle.life <= 0 || particle.x < -30 || particle.x > width + 30 || particle.y < -30 || particle.y > height + 30) {
+          resetParticle(particle);
+        }
+        particle.vx = vx;
+        particle.vy = vy;
       }
       context.fillStyle = `rgba(${particle.color.join(', ')}, ${particle.alpha})`;
-      context.strokeStyle = `rgba(${particle.color.join(', ')}, ${particle.alpha * 0.72})`;
-      context.lineWidth = Math.max(0.55, particle.radius * 0.72);
+      context.strokeStyle = `rgba(${particle.color.join(', ')}, ${particle.alpha * 0.6})`;
+      context.lineWidth = 1;
       context.beginPath();
-      context.moveTo(particle.x, particle.y);
-      context.lineTo(particle.x - Math.cos(angle) * 5, particle.y - Math.sin(angle) * 5);
+      context.moveTo(particle.x - particle.vx * 5, particle.y - particle.vy * 5);
+      context.lineTo(particle.x, particle.y);
       context.stroke();
       context.beginPath();
-      context.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
+      context.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
       context.fill();
     });
   }
@@ -1149,8 +1253,7 @@ function initializePlasmaBackground(config) {
     const delta = Math.min(34, time - lastTime || 16);
     lastTime = time;
     context.clearRect(0, 0, width, height);
-    drawStars(time);
-    drawFieldLines(time);
+    context.drawImage(staticLayer, 0, 0, width, height);
     drawParticles(time, delta, move);
   }
 
