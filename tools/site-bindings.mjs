@@ -10,6 +10,9 @@ const HEAD_BLOCK_END = '<!-- /site-meta -->';
 const HEAD_BLOCK_PATTERN = /<!-- site-meta -->[\s\S]*?<!-- \/site-meta -->/;
 const TOKEN_PATTERN = /__SITE_[A-Z_]+__/g;
 
+// 构建版本号：进程内恒定，保证 applySiteBindings 幂等；每次构建/服务重启都会更新
+const BUILD_ID = new Date().toISOString().replace(/\D/g, '').slice(0, 14);
+
 const DEFAULT_OG_IMAGE = 'assets/ustc-emblem.jpg';
 
 function text(value) {
@@ -140,6 +143,9 @@ export function applySiteBindings(html, data, page = 'academic') {
   Object.entries(siteTokens(data)).forEach(([token, value]) => {
     output = output.split(token).join(escapeHtml(value));
   });
+
+  // 资源链接的缓存戳：发布后浏览器立刻拉新样式与脚本
+  output = output.split('__SITE_BUILD__').join(BUILD_ID);
 
   const leftover = output.match(TOKEN_PATTERN);
   if (leftover) throw new Error(`页面中存在未解析的占位符：${leftover[0]}`);
