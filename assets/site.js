@@ -1105,20 +1105,26 @@ function initializePlasmaBackground(config) {
     staticCtx.lineWidth = 1;
     staticCtx.lineJoin = 'round';
 
-    // 芯内闭合磁面：围绕 O 点的嵌套磁面（Solov'ev 平衡的典型形状）
+    // 芯内闭合磁面：围绕 O 点的扁长椭磁面——被几何轴分成上下两段，
+    // 两段互为镜像（文献中 FRC 平衡图的画法），长宽比约 2.4
+    const rs = geom.a * 0.42;
     for (let i = 0; i < 5; i += 1) {
-      const t = 0.22 + i * 0.15;
+      const t = 0.28 + i * 0.15;
       staticCtx.strokeStyle = `rgba(${primary.join(', ')}, ${0.26 - i * 0.035})`;
       staticCtx.beginPath();
-      staticCtx.ellipse(geom.cx, geom.cy, geom.a * t, geom.a * t * 0.78, 0, 0, Math.PI * 2);
+      staticCtx.ellipse(geom.cx, geom.cy, geom.a * t, rs * t, 0, 0, Math.PI * 2);
       staticCtx.stroke();
     }
 
-    // 分隔面（虚线）：穿过两个 X 点的闭合边界
+    // 分隔面（虚线）：两端收在 X 点上的纺锤面——
+    // 上下两支在 X 点处相交成 X 形，而不是圆滑地贴着轴滑过
     staticCtx.strokeStyle = `rgba(${primary.join(', ')}, 0.3)`;
     staticCtx.setLineDash([6, 6]);
     staticCtx.beginPath();
-    staticCtx.ellipse(geom.cx, geom.cy, geom.a, geom.a * 0.78, 0, 0, Math.PI * 2);
+    staticCtx.moveTo(geom.cx - geom.a, geom.cy);
+    staticCtx.quadraticCurveTo(geom.cx, geom.cy - 2 * rs, geom.cx + geom.a, geom.cy);
+    staticCtx.moveTo(geom.cx - geom.a, geom.cy);
+    staticCtx.quadraticCurveTo(geom.cx, geom.cy + 2 * rs, geom.cx + geom.a, geom.cy);
     staticCtx.stroke();
     staticCtx.setLineDash([]);
 
