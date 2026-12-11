@@ -1122,6 +1122,7 @@ function initializePlasmaBackground(config) {
 
     // 芯内闭合磁面：Solovev 通量面——上下两个 O 点（r = ±b/√2）各一套嵌套磁面，
     // 每条磁面绕自己的 O 点闭合、不穿越几何轴；上下两族镜像对称
+    staticCtx.strokeStyle = `rgba(${primary.join(', ')}, 0.19)`;
     const psiO = (geom.b * geom.b) / 4;
     for (let k = 0; k < 4; k += 1) {
       const q = 0.15 + 0.25 * k;                  // 通量水平（占 O 点磁通绝对值的比例）
