@@ -48,7 +48,7 @@ export function pageMetadata(data, page = 'academic') {
   const isWork = page === 'work';
   const base = siteBaseUrl(data);
   const language = isWork ? 'zh-CN' : (text(data?.meta?.lang) || 'en');
-  const siteTitle = text(data?.meta?.siteTitle) || 'GarryLee';
+  const siteTitle = text(data?.meta?.siteTitle) || 'Jiarui Li';
   const title = isWork
     ? (text(data?.ui?.zh?.workPageTitle) || siteTitle)
     : (text(data?.meta?.siteTitleEn) || siteTitle);
@@ -74,7 +74,7 @@ export function personJsonLd(data) {
   const payload = {
     '@context': 'https://schema.org',
     '@type': 'Person',
-    name: text(data?.profile?.name) || 'GarryLee'
+    name: text(data?.profile?.name) || 'Jiarui Li'
   };
   if (affiliation) payload.affiliation = { '@type': 'Organization', name: affiliation };
   if (text(data?.profile?.eyebrow)) payload.jobTitle = text(data.profile.eyebrow);
@@ -88,13 +88,18 @@ export function personJsonLd(data) {
 export function headTags(data, meta) {
   const tags = [
     `<meta property="og:type" content="${meta.page === 'work' ? 'website' : 'profile'}">`,
-    `<meta property="og:site_name" content="${escapeHtml(text(data?.profile?.name) || 'GarryLee')}">`,
+    `<meta property="og:site_name" content="${escapeHtml(text(data?.profile?.name) || 'Jiarui Li')}">`,
     `<meta property="og:title" content="${escapeHtml(meta.title)}">`,
     `<meta property="og:description" content="${escapeHtml(meta.description)}">`
   ];
   if (meta.url) tags.push(`<meta property="og:url" content="${escapeHtml(meta.url)}">`);
-  if (meta.image) tags.push(`<meta property="og:image" content="${escapeHtml(meta.image)}">`);
+  if (meta.image) {
+    tags.push(`<meta property="og:image" content="${escapeHtml(meta.image)}">`);
+    tags.push(`<meta property="og:image:width" content="1200">`);
+    tags.push(`<meta property="og:image:height" content="630">`);
+  }
   tags.push('<meta name="twitter:card" content="summary_large_image">');
+  tags.push(`<meta property="og:locale" content="${meta.language.startsWith('zh') ? 'zh_CN' : 'en_US'}">`);
   tags.push(`<meta name="twitter:title" content="${escapeHtml(meta.title)}">`);
   tags.push(`<meta name="twitter:description" content="${escapeHtml(meta.description)}">`);
   if (meta.url) tags.push(`<link rel="canonical" href="${escapeHtml(meta.url)}">`);
@@ -123,6 +128,24 @@ export function siteTokens(data) {
  * 把数据写进 HTML：语言、标题、摘要、head 元数据块、联系方式占位符。
  * 占位符没被完全替换时会抛错，避免把 "__SITE_EMAIL__" 这类残留发到线上。
  */
+/**
+ * 构建期把默认语言的界面文案写进 HTML：首屏无语言闪烁，无 JS 与爬虫也能读到正文骨架。
+ * 文案唯一来源是 content/site.json 的 ui.*（键覆盖由构建校验保证）。
+ */
+export function applyDefaultCopy(html, data, language) {
+  if (typeof html !== 'string') throw new Error('页面内容必须是文本');
+  const copy = data?.ui?.[language] || {};
+  let output = html.replace(/(<[^>]*\bdata-i18n="([^"]+)"[^>]*>)([^<]*)/g, (match, open, key) => {
+    const value = copy[key];
+    return value === undefined ? match : `${open}${escapeHtml(value)}`;
+  });
+  output = output.replace(/<[^>]*\bdata-i18n-aria="([^"]+)"[^>]*>/g, (tag, key) => {
+    const value = copy[key];
+    if (value === undefined || !tag.includes('aria-label="')) return tag;
+    return tag.replace(/aria-label="[^"]*"/, `aria-label="${escapeHtml(value)}"`);
+  });
+  return output;
+}
 export function applySiteBindings(html, data, page = 'academic') {
   if (typeof html !== 'string') throw new Error('页面内容必须是文本');
   const meta = pageMetadata(data, page);
@@ -139,6 +162,7 @@ export function applySiteBindings(html, data, page = 'academic') {
   output = HEAD_BLOCK_PATTERN.test(output)
     ? output.replace(HEAD_BLOCK_PATTERN, block)
     : output.replace('</head>', `${block}\n</head>`);
+    output = applyDefaultCopy(output, data, meta.language.startsWith('zh') ? 'zh' : 'en');
 
   Object.entries(siteTokens(data)).forEach(([token, value]) => {
     output = output.split(token).join(escapeHtml(value));

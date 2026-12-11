@@ -2,11 +2,12 @@
   "$schema": "./site.schema.json",
   "meta": {
     "url": "https://jair0824.github.io",
-    "siteTitle": "GarryLee",
-    "siteTitleEn": "GarryLee | Plasma Physics & Diagnostics",
+    "siteTitle": "Jiarui Li",
+    "siteTitleEn": "Jiarui Li | Plasma Physics & Diagnostics",
     "description": "中国科学技术大学 GarryLee 的个人学术主页，关注等离子体物理、空间环境观测与科学计算",
     "descriptionEn": "Academic homepage of GarryLee at the University of Science and Technology of China, focused on plasma physics, space-environment observations, and scientific computing",
-    "accent": "#5b4a9e"
+    "accent": "#5b4a9e",
+    "ogImage": "assets/og.jpg"
   },
   "visual": {
     "motionEnabled": true,
@@ -43,7 +44,7 @@
     }
   },
   "profile": {
-    "name": "GarryLee",
+    "name": "Jiarui Li",
     "avatar": "assets/me.jpg",
     "mark": "",
     "eyebrow": "等离子体物理",
@@ -317,7 +318,7 @@
       "responseValue": "中文优先 / English available",
       "deliveryLabel": "工作方式",
       "deliveryValue": "阶段确认 · 可预览 · 可复核",
-      "workPageTitle": "GarryLee | 独立合作",
+      "workPageTitle": "Jiarui Li | 独立合作",
       "toolsLabel": "开发协作",
       "toolsValue": "Agent 协作工作流",
       "servicesKicker": "WHAT I CAN DO",
@@ -411,7 +412,7 @@
       "responseValue": "Chinese preferred / English available",
       "deliveryLabel": "Delivery",
       "deliveryValue": "Milestones · Previews · Verifiable results",
-      "workPageTitle": "GarryLee | Independent Work",
+      "workPageTitle": "Jiarui Li | Independent Work",
       "toolsLabel": "Workflow",
       "toolsValue": "Agent-assisted workflow",
       "servicesKicker": "WHAT I CAN DO",

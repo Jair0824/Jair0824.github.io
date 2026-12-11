@@ -13,6 +13,7 @@ const projectRoot = path.resolve(toolsDirectory, '..');
 const contentFile = path.join(projectRoot, 'content', 'site.json');
 const port = Number(process.env.PORT || 4310);
 const host = '127.0.0.1';
+const allowedHosts = new Set([`${host}:${port}`, `localhost:${port}`, host, 'localhost']);
 
 const mimeTypes = new Map([
   ['.html', 'text/html; charset=utf-8'],
@@ -202,7 +203,19 @@ async function handleApi(request, response, url) {
 
 const server = http.createServer(async (request, response) => {
   try {
+    const requestHost = String(request.headers.host || '').toLowerCase();
+    if (!allowedHosts.has(requestHost)) {
+      sendText(response, 403, 'Forbidden: unexpected Host header');
+      return;
+    }
     const url = new URL(request.url, `http://${request.headers.host || `${host}:${port}`}`);
+  if (url.pathname.startsWith('/api/') && request.method !== 'GET') {
+    const origin = String(request.headers.origin || '').toLowerCase().replace(/^https?:\/\//, '');
+    if (origin && !allowedHosts.has(origin)) {
+      sendJson(response, 403, { error: 'Forbidden: unexpected Origin' });
+      return;
+    }
+  }
     if (url.pathname.startsWith('/api/')) return await handleApi(request, response, url);
     await serveStatic(url.pathname, response);
   } catch (error) {

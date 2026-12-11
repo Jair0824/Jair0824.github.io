@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "GarryLee personal website content",
+  "title": "Jiarui Li personal website content",
   "description": "content/site.json 的结构说明。构建与工作台使用的完整规则在 tools/validate-content.mjs，这份 schema 只负责编辑器补全与内联提示。",
   "type": "object",
   "properties": {

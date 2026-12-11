@@ -1,4 +1,4 @@
-# GarryLee 的个人主页
+# Jiarui Li 的个人主页
 
 **线上地址 → <https://jair0824.github.io>**
 
