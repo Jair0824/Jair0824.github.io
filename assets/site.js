@@ -1033,19 +1033,20 @@ function initializePlasmaBackground(config) {
   //   两端各一对：磁镜线圈（轴两端场强翘起，开放场线在镜喉收缩）
   // 场强由电流丝解析叠加；轴向零点（X 点）数值求出——磁镜场会把它们推得稍靠外。
   const coils = [];
-  const geom = { cx: 0, cy: 0, a: 0, L: 0 };
+  const geom = { cx: 0, cy: 0, a: 0, b: 0, L: 0 };
   const b0 = 1;
 
   function placeField(w, h) {
     coils.length = 0;
-    geom.cx = w * 0.66;
-    geom.cy = h * 0.46;
-    geom.a = Math.min(w, h) * 0.17;
-    // FRC 环向电流：调强度使轴上零点（无镜场时）恰在 |dx| = a
-    const hFrc = geom.a * 0.62;
+    geom.cx = w * 0.55;
+    geom.cy = h * 0.5;
+    geom.a = Math.min(w, h) * 0.17;   // 分隔面半长（轴向）
+    geom.b = geom.a * 0.5;            // 分隔面半高（径向）——扁长比 2
+    // FRC 环向电流（外区开放场线用）：一对镜像反平行电流丝
+    const hFrc = geom.b;
     const kFrc = (b0 * (geom.a * geom.a + hFrc * hFrc)) / (2 * hFrc);
     coils.push({ px: geom.cx, py: geom.cy, h: hFrc, k: kFrc, sign: 1 });
-    // 两端磁镜线圈：镜比约 2.5，绕向使轴上场加强；两端对称，尽量都留在画面里
+    // 两端磁镜线圈：镜比约 2.5，尽量留在画面里
     const span = Math.max(geom.a * 1.9, Math.min(w * 0.3, geom.cx - 40, w - geom.cx - 40));
     geom.L = span;
     const rc = geom.a * 1.2;
@@ -1054,7 +1055,22 @@ function initializePlasmaBackground(config) {
     });
   }
 
+  // —— KMAX 式磁镜 FRC 磁场 ——
+  // 内区（分隔面椭圆之内）：Solovev 平衡
+  //   磁通 ψ = −r²(1 − r²/b² − z²/a²)
+  //   B_z = 2(2r²/b² + z²/a² − 1)（轴向，屏幕 x）；B_r = −2rz/a²（径向，屏幕 y）
+  //   O 点两个：(z=0, r=±b/√2)——上下各一；闭合磁面分别围绕它们闭合，不穿越几何轴，
+  //   于是闭合区被几何轴分成上下两个镜像区域；X 点两个：(z=±a, r=0)，在几何轴上
+  // 外区：真空轴向场 + 电流丝叠加（开放场线，两端在镜喉收缩）
   function fieldAt(x, y, out) {
+    const z = x - geom.cx;
+    const r = y - geom.cy;
+    const e = (r * r) / (geom.b * geom.b) + (z * z) / (geom.a * geom.a);
+    if (e <= 1) {
+      out[0] = 2 * (2 * r * r / (geom.b * geom.b) + z * z / (geom.a * geom.a) - 1);
+      out[1] = (-2 * r * z) / (geom.a * geom.a);
+      return;
+    }
     out[0] = b0;
     out[1] = 0;
     coils.forEach((coil) => {
@@ -1067,7 +1083,6 @@ function initializePlasmaBackground(config) {
       out[1] += coil.sign * ((coil.k * dx) / r2L - (coil.k * dx) / r2R);
     });
   }
-
   // 磁力线画在离屏层：只在尺寸/参数变化时重新积分，每帧只做一次贴图
   const staticLayer = document.createElement('canvas');
   const staticCtx = staticLayer.getContext('2d');
@@ -1105,26 +1120,40 @@ function initializePlasmaBackground(config) {
     staticCtx.lineWidth = 1;
     staticCtx.lineJoin = 'round';
 
-    // 芯内闭合磁面：围绕 O 点的扁长椭磁面——被几何轴分成上下两段，
-    // 两段互为镜像（文献中 FRC 平衡图的画法），长宽比约 2.4
-    const rs = geom.a * 0.42;
-    for (let i = 0; i < 5; i += 1) {
-      const t = 0.28 + i * 0.15;
-      staticCtx.strokeStyle = `rgba(${primary.join(', ')}, ${0.26 - i * 0.035})`;
-      staticCtx.beginPath();
-      staticCtx.ellipse(geom.cx, geom.cy, geom.a * t, rs * t, 0, 0, Math.PI * 2);
-      staticCtx.stroke();
+    // 芯内闭合磁面：Solovev 通量面——上下两个 O 点（r = ±b/√2）各一套嵌套磁面，
+    // 每条磁面绕自己的 O 点闭合、不穿越几何轴；上下两族镜像对称
+    const psiO = (geom.b * geom.b) / 4;
+    for (let k = 0; k < 4; k += 1) {
+      const q = 0.15 + 0.25 * k;                  // 通量水平（占 O 点磁通绝对值的比例）
+      const root = Math.sqrt(1 - q);
+      const rLo = geom.b * Math.sqrt((1 - root) / 2);
+      const rHi = geom.b * Math.sqrt((1 + root) / 2);
+      [1, -1].forEach((side) => {
+        staticCtx.beginPath();
+        const steps = 36;
+        for (let i = 0; i <= steps; i += 1) {
+          const rr = rLo + (rHi - rLo) * (i / steps);
+          const zz = geom.a * Math.sqrt(Math.max(0, 1 - (rr * rr) / (geom.b * geom.b) - (q * psiO) / (rr * rr)));
+          const px = geom.cx + zz;
+          const py = geom.cy + side * rr;
+          if (i === 0) staticCtx.moveTo(px, py);
+          else staticCtx.lineTo(px, py);
+        }
+        for (let i = steps; i >= 0; i -= 1) {
+          const rr = rLo + (rHi - rLo) * (i / steps);
+          const zz = geom.a * Math.sqrt(Math.max(0, 1 - (rr * rr) / (geom.b * geom.b) - (q * psiO) / (rr * rr)));
+          staticCtx.lineTo(geom.cx - zz, geom.cy + side * rr);
+        }
+        staticCtx.closePath();
+        staticCtx.stroke();
+      });
     }
 
-    // 分隔面（虚线）：两端收在 X 点上的纺锤面——
-    // 上下两支在 X 点处相交成 X 形，而不是圆滑地贴着轴滑过
+    // 分隔面（虚线）：过几何轴上两个 X 点的椭圆，包裹上下两个闭合磁面区
     staticCtx.strokeStyle = `rgba(${primary.join(', ')}, 0.3)`;
     staticCtx.setLineDash([6, 6]);
     staticCtx.beginPath();
-    staticCtx.moveTo(geom.cx - geom.a, geom.cy);
-    staticCtx.quadraticCurveTo(geom.cx, geom.cy - 2 * rs, geom.cx + geom.a, geom.cy);
-    staticCtx.moveTo(geom.cx - geom.a, geom.cy);
-    staticCtx.quadraticCurveTo(geom.cx, geom.cy + 2 * rs, geom.cx + geom.a, geom.cy);
+    staticCtx.ellipse(geom.cx, geom.cy, geom.a, geom.b, 0, 0, Math.PI * 2);
     staticCtx.stroke();
     staticCtx.setLineDash([]);
 
@@ -1213,21 +1242,10 @@ function initializePlasmaBackground(config) {
           bx += (-pdy / pr) * fall * 0.6;
           by += (pdx / pr) * fall * 0.6;
         }
-        const rho = Math.hypot(particle.x - geom.cx, particle.y - geom.cy) || 1;
-        let vx;
-        let vy;
-        if (rho < geom.a * 0.96) {
-          // O 区：闭合磁面上的转子旋转——FRC 芯部实验里真实存在的旋转模式，越靠外越慢
-          const omega = 0.01 * speedFactor * (1.25 - (rho / geom.a) * 0.55);
-          vx = (-(particle.y - geom.cy) / rho) * omega * rho;
-          vy = ((particle.x - geom.cx) / rho) * omega * rho;
-        } else {
-          // 芯外：沿磁场方向漂移，速度随场强变化，X 点附近自然减速
-          const m = Math.hypot(bx, by) || 1e-6;
-          const v = Math.min(1.6, 0.25 + m * 0.9) * particle.vpar * speedFactor;
-          vx = (bx / m) * v;
-          vy = (by / m) * v;
-        }
+        const m = Math.hypot(bx, by) || 1e-6;
+        const v = Math.min(1.7, 0.22 + m * 0.55) * particle.vpar * speedFactor;
+        vx = (bx / m) * v;
+        vy = (by / m) * v;
         particle.x += vx * dt;
         particle.y += vy * dt;
         particle.life -= delta;
