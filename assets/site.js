@@ -1,8 +1,8 @@
 const CONTENT_PATH = 'content/site.json';
 const pageType = document.body?.dataset.page === 'workstation' ? 'work' : 'academic';
 // 语言偏好跨页共享：旧版本按页面分了两个 key，读取时兼容，写入只用一个
-const LANGUAGE_KEY = 'garrylee-language';
-const LEGACY_LANGUAGE_KEY = `garrylee-language-${pageType}`;
+// 语言只在当前访问会话内记忆：新开的访问一律回到默认语言（学术页英文、服务页中文）
+const LANGUAGE_KEY = 'garrylee-language-session';
 const DEFAULT_LANGUAGE = pageType === 'academic' ? 'en' : 'zh';
 
 const interfaceCopy = {
@@ -215,7 +215,7 @@ function activeCopy() {
 
 function readLanguage() {
   try {
-    const stored = localStorage.getItem(LANGUAGE_KEY) || localStorage.getItem(LEGACY_LANGUAGE_KEY);
+    const stored = sessionStorage.getItem(LANGUAGE_KEY);
     return stored === 'en' || stored === 'zh' ? stored : DEFAULT_LANGUAGE;
   } catch {
     return DEFAULT_LANGUAGE;
@@ -224,7 +224,7 @@ function readLanguage() {
 
 function writeLanguage(language) {
   try {
-    localStorage.setItem(LANGUAGE_KEY, language);
+    sessionStorage.setItem(LANGUAGE_KEY, language);
   } catch {
     // The language still changes for this page when storage is unavailable.
   }
