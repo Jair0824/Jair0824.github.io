@@ -86,7 +86,19 @@ export function personJsonLd(data) {
 }
 
 export function headTags(data, meta) {
+  const goatcounter = text(data?.meta?.goatcounter);
+  const gcPart = goatcounter ? ` https://gc.zgo.at` : '';
+  const csp = [
+    `default-src 'self'`,
+    `img-src 'self' data:${gcPart}`,
+    `style-src 'self'`,
+    `script-src 'self'${gcPart}`,
+    `connect-src 'self'${gcPart}`,
+    `object-src 'none'`,
+    `base-uri 'self'`
+  ].join('; ');
   const tags = [
+    `<meta http-equiv="Content-Security-Policy" content="${escapeHtml(csp)}">`,
     `<meta property="og:type" content="${meta.page === 'work' ? 'website' : 'profile'}">`,
     `<meta property="og:site_name" content="${escapeHtml(text(data?.profile?.name) || 'Jiarui Li')}">`,
     `<meta property="og:title" content="${escapeHtml(meta.title)}">`,
@@ -106,6 +118,27 @@ export function headTags(data, meta) {
   if (meta.page !== 'work') {
     const json = JSON.stringify(personJsonLd(data), null, 2).replaceAll('<', '\\u003c');
     tags.push(`<script type="application/ld+json">\n${json}\n</script>`);
+  }
+  if (goatcounter) tags.push(`<script async src="https://gc.zgo.at/count.js" data-goatcounter="https://${escapeHtml(goatcounter)}.gc.zgo.at/count"></script>`);
+  if (meta.page !== 'work') {
+    const articles = (Array.isArray(data?.publications?.items) ? data.publications.items : [])
+      .filter((item) => text(item?.title))
+      .map((item) => {
+        const entry = { '@type': 'ScholarlyArticle', headline: text(item.title) };
+        if (text(item.year)) entry.datePublished = text(item.year);
+        if (text(item.venue)) entry.isPartOf = text(item.venue);
+        if (text(item.authors)) {
+          entry.author = text(item.authors).split(',').map((name) => name.trim()).filter(Boolean)
+            .map((name) => ({ '@type': 'Person', name }));
+        }
+        if (text(item.links?.doi)) entry.identifier = text(item.links.doi);
+        if (text(item.links?.paper)) entry.url = text(item.links.paper);
+        return entry;
+      });
+    if (articles.length) {
+      const json = JSON.stringify(articles, null, 2).replaceAll('<', '\\u003c');
+      tags.push(`<script type="application/ld+json">\n${json}\n</script>`);
+    }
   }
   return tags.join('\n');
 }

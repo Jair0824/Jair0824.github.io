@@ -41,6 +41,10 @@
           "type": "string",
           "description": "学术页默认语言，默认 en"
         },
+        "goatcounter": {
+          "type": "string",
+          "description": "GoatCounter 站点代码（如 jiarui）。留空则不加载访问统计脚本"
+        },
         "ogImage": {
           "type": "string",
           "description": "分享卡片图片，默认 assets/ustc-emblem.jpg"

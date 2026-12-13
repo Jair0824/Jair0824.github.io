@@ -6,6 +6,8 @@ const publishDialog = document.getElementById('publish-dialog');
 const saveState = document.getElementById('save-state');
 const preview = document.getElementById('site-preview');
 const toast = document.getElementById('toast');
+const DRAFT_KEY = 'garrylee-workbench-draft';
+let isDirty = false;
 let content = null;
 let toastTimer = null;
 
@@ -136,6 +138,7 @@ function notify(message, isError = false) {
 }
 
 function setDirty(dirty) {
+  isDirty = dirty;
   saveState.textContent = dirty ? '有未保存更改' : '所有更改已保存';
   saveState.classList.toggle('is-dirty', dirty);
 }
@@ -205,6 +208,7 @@ function renderEditor(data) {
   value('meta-title-en', data.meta.siteTitleEn);
   value('meta-description', data.meta.description);
   value('meta-description-en', data.meta.descriptionEn);
+  value('meta-goatcounter', data.meta.goatcounter);
   value('meta-accent', data.meta.accent);
   document.getElementById('visual-motion').checked = data.visual?.motionEnabled !== false;
   value('visual-density', data.visual?.particleDensity ?? 180);
@@ -292,6 +296,7 @@ function collectContent() {
       siteTitleEn: value('meta-title-en').trim(),
       description: value('meta-description').trim(),
       descriptionEn: value('meta-description-en').trim(),
+      goatcounter: value('meta-goatcounter').trim(),
       accent: value('meta-accent')
     },
     visual: {
@@ -429,6 +434,7 @@ async function save({ reloadPreview = true } = {}) {
     setDirty(false);
     if (reloadPreview) preview.src = `/?preview=${Date.now()}`;
     notify('内容已保存，预览已更新');
+  try { localStorage.removeItem(DRAFT_KEY); } catch {}
   } finally {
     saveButton.disabled = false;
   }
@@ -455,9 +461,42 @@ async function publish() {
   }
 }
 
+function restoreDraft() {
+  let draft = null;
+  try { draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch {}
+  if (!draft) return;
+  if (JSON.stringify(draft) === JSON.stringify(content)) { localStorage.removeItem(DRAFT_KEY); return; }
+  if (confirm('检测到上次未保存的草稿，是否恢复？')) {
+    content = draft;
+    renderEditor(content);
+    notify('已恢复未保存的草稿');
+  }
+  try { localStorage.removeItem(DRAFT_KEY); } catch {}
+}
+
+function flatten(value, prefix, out) {
+  if (Array.isArray(value)) { value.forEach((item, i) => flatten(item, `${prefix}[${i}]`, out)); return out; }
+  if (value && typeof value === 'object') {
+    Object.entries(value).forEach(([key, v]) => flatten(v, prefix ? `${prefix}.${key}` : key, out));
+    return out;
+  }
+  out.push([prefix, String(value ?? '')]);
+  return out;
+}
+
+function diffSummary(a, b) {
+  const mapA = new Map(flatten(a, '', []));
+  const mapB = new Map(flatten(b, '', []));
+  const changed = [];
+  for (const [key, value] of mapA) if (mapB.get(key) !== value) changed.push(key);
+  for (const key of mapB.keys()) if (!mapA.has(key)) changed.push(key);
+  return changed;
+}
 async function initialize() {
   try {
     content = await request('/api/content');
+    renderEditor(content);
+    restoreDraft();
     renderEditor(content);
   } catch (error) {
     saveState.textContent = '读取失败';
@@ -465,9 +504,23 @@ async function initialize() {
   }
 }
 
-form.addEventListener('input', () => setDirty(true));
+let draftTimer = 0;
+form.addEventListener('input', () => {
+  setDirty(true);
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(() => {
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(collectContent())); } catch {}
+  }, 1500);
+});
 saveButton.addEventListener('click', () => save().catch((error) => notify(error.message, true)));
-publishButton.addEventListener('click', () => publishDialog.showModal());
+publishButton.addEventListener('click', () => {
+  try {
+    const changes = diffSummary(content, collectContent());
+    const target = document.getElementById('publish-diff');
+    if (target) target.textContent = changes.length ? `本次改动：${changes.slice(0, 8).join('、')}${changes.length > 8 ? ' 等' : ''}` : '内容无改动';
+  } catch {}
+  publishDialog.showModal();
+});
 confirmPublish.addEventListener('click', publish);
 document.getElementById('add-service').addEventListener('click', () => {
   addRepeatItem('service', { title: '', titleEn: '', description: '', descriptionEn: '' });
@@ -504,3 +557,8 @@ document.querySelectorAll('[data-preview]').forEach((button) => {
 });
 
 initialize();
+window.addEventListener('beforeunload', (event) => {
+    if (!isDirty) return;
+    event.preventDefault();
+    event.returnValue = '';
+  });

@@ -51,6 +51,8 @@
           </div>
           <label>浏览器标题（英文）<input id="meta-title-en" type="text" required></label>
           <label>搜索摘要<textarea id="meta-description" rows="3" required></textarea></label>
+
+          <label>GoatCounter 站点代码（可选，留空不统计）<input id="meta-goatcounter" type="text" placeholder="jiarui"></label>
           <label>搜索摘要（英文）<textarea id="meta-description-en" rows="3" required></textarea></label>
         </fieldset>
 
@@ -236,6 +238,7 @@
         <button class="icon-button" value="cancel" aria-label="关闭" type="submit">×</button>
       </div>
       <p>工作台会先保存当前内容，然后提交并推送到 <code>Jair0824/Jair0824.github.io</code>。GitHub Pages 将自动部署公开网站。</p>
+      <p id="publish-diff" class="publish-diff"></p>
       <label>提交说明<input id="commit-message" type="text" value="Update personal website" required></label>
       <div class="dialog-actions">
         <button class="button" value="cancel" type="submit">取消</button>

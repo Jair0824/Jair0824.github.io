@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { applySiteBindings } from './site-bindings.mjs';
+import { prerenderPage } from './prerender.mjs';
 import { validateContent } from './validate-content.mjs';
 
 const execFileAsync = promisify(execFile);
@@ -142,7 +143,9 @@ async function serveStatic(urlPath, response) {
     // 本机预览走和构建脚本同一套注入，保证工作台看到的就是线上会看到的样子
     try {
       const content = JSON.parse(await readFile(contentFile, 'utf8'));
-      body = Buffer.from(applySiteBindings(body.toString('utf8'), content, page), 'utf8');
+      const rendered = applySiteBindings(body.toString('utf8'), content, page);
+      const prerendered = await prerenderPage(rendered, content, page);
+      body = Buffer.from(prerendered, 'utf8');
     } catch (error) {
       return sendText(response, 500, `页面生成失败：${error.message}`);
     }

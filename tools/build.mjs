@@ -2,6 +2,7 @@ import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { applySiteBindings, buildRobots, buildSitemap, siteBaseUrl } from './site-bindings.mjs';
+import { prerenderPage } from './prerender.mjs';
 import { validateContent } from './validate-content.mjs';
 
 const toolsDirectory = path.dirname(fileURLToPath(import.meta.url));
@@ -26,7 +27,9 @@ await mkdir(output, { recursive: true });
 
 for (const { file, page } of pages) {
   const html = await readFile(path.join(projectRoot, file), 'utf8');
-  await writeFile(path.join(output, file), applySiteBindings(html, data, page), 'utf8');
+  const rendered = applySiteBindings(html, data, page);
+  const prerendered = await prerenderPage(rendered, data, page);
+  await writeFile(path.join(output, file), prerendered, 'utf8');
 }
 
 await cp(path.join(projectRoot, 'assets'), path.join(output, 'assets'), { recursive: true });
