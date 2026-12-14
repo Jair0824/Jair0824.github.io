@@ -2,37 +2,21 @@ const CONTENT_PATH = 'content/site.json';
 const pageType = document.body?.dataset.page === 'workstation' ? 'work' : 'academic';
 // 语言偏好跨页共享：旧版本按页面分了两个 key，读取时兼容，写入只用一个
 // 语言只在当前访问会话内记忆：新开的访问一律回到默认语言（学术页英文、服务页中文）
-const LANGUAGE_KEY = 'garrylee-language-session';
 const DEFAULT_LANGUAGE = pageType === 'academic' ? 'en' : 'zh';
 
 let siteData = null;
-let currentLanguage = readLanguage();
+let currentLanguage = DEFAULT_LANGUAGE;
 
 function activeCopy() {
   // 文案唯一来源：content/site.json 的 ui.*（构建期校验中英键一致，默认语言在构建期写进 HTML）
   return siteData?.ui?.[currentLanguage] || {};
 }
 
-function readLanguage() {
-  try {
-    const stored = sessionStorage.getItem(LANGUAGE_KEY);
-    return stored === 'en' || stored === 'zh' ? stored : DEFAULT_LANGUAGE;
-  } catch {
-    return DEFAULT_LANGUAGE;
-  }
-}
 
-function writeLanguage(language) {
-  try {
-    sessionStorage.setItem(LANGUAGE_KEY, language);
-  } catch {
-    // The language still changes for this page when storage is unavailable.
-  }
-}
 
 function renderSite(data) {
-  applyInterfaceLanguage();
   window.setRenderContext(data, currentLanguage, pageType);
+  applyInterfaceLanguage();
   const title = currentLanguage === 'en' ? data.meta.siteTitleEn : data.meta.siteTitle;
   const description = currentLanguage === 'en' ? data.meta.descriptionEn : data.meta.description;
   document.title = document.body.dataset.page === 'workstation'
@@ -45,7 +29,6 @@ function renderSite(data) {
 
 function setLanguage(language) {
   currentLanguage = language === 'en' ? 'en' : 'zh';
-  writeLanguage(currentLanguage);
   if (siteData) renderSite(siteData);
 }
 
