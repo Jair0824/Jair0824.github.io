@@ -43,7 +43,7 @@
         },
         "goatcounter": {
           "type": "string",
-          "description": "GoatCounter 站点代码（如 jiarui）。留空则不加载访问统计脚本"
+          "description": "GoatCounter 站点代码（如 garry）。留空则不加载访问统计脚本"
         },
         "ogImage": {
           "type": "string",
