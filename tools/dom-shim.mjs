@@ -141,7 +141,8 @@ function collectMatches(el, conditions, out, seen) {
 }
 
 export class ShimDocument {
-  constructor() {
+  constructor(baseURI = 'https://example.invalid/') {
+    this.baseURI = baseURI;
     this.body = new ShimElement('body');
     this.documentElement = this.body;
     this._byId = new Map();
@@ -156,8 +157,16 @@ export class ShimDocument {
   getElementById(id) {
     if (this._byId.has(id)) return this._byId.get(id);
     const found = this.querySelectorAll('#' + id)[0] || null;
-    if (found) this._byId.set(id, found);
-    return found;
+    if (found) {
+      this._byId.set(id, found);
+      return found;
+    }
+    // 真实页面上该 id 必然存在（渲染函数按静态骨架工作）——shim 自动补建，保证 setText 不落空
+    const el = new ShimElement('div');
+    el.id = id;
+    this.body.append(el);
+    this._byId.set(id, el);
+    return el;
   }
   querySelector(selector) { return this.querySelectorAll(selector)[0] || null; }
   querySelectorAll(selector) {
@@ -167,5 +176,10 @@ export class ShimDocument {
       if (child instanceof ShimElement) collectMatches(child, parseSelector(selector), out, new Set());
     }
     return out;
+  }
+  allIds() { return [...this._byId.keys()]; }
+  textContentOf(id) {
+    const el = this._byId.get(id);
+    return el ? el.textContent : '';
   }
 }

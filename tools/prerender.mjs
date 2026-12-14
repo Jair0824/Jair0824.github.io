@@ -15,6 +15,11 @@ const NAV_IDS = {
   work: ['services', 'projects', 'contact']
 };
 
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[ch]);
+}
 function buildShell(page) {
   const doc = new ShimDocument();
   const nav = doc.createElement('nav');
@@ -60,6 +65,13 @@ function injectAvatar(html, avatarSrc) {
     `${open}<img class="profile-photo" src="${avatarSrc}" alt="" decoding="async">${close}`);
 }
 
+// 数据驱动文本：按 id 把渲染后的最终文案写回静态兜底（消除陈旧兜底的闪烁）
+function injectTextById(html, id, text) {
+  if (!text.trim()) return html;
+  const re = new RegExp(`(<[^>]*id="${id}"[^>]*>)([^<]*)(</)`);
+  if (!re.test(html)) return html;
+  return html.replace(re, (m, open, oldText, close) => `${open}${escapeHtml(text)}${close}`);
+}
 function injectNote(html, noteHtml) {
   if (!noteHtml) return html;
   const tag = '<div class="editorial-note" id="editorial-note" hidden></div>';
@@ -90,6 +102,12 @@ export async function prerenderPage(html, data, page) {
     if (note) output = injectNote(output, note.innerHTML);
     const avatar = data?.profile?.avatar || '';
     output = injectAvatar(output, avatar);
+    // 数据驱动文本：跳过容器/画布/笔记（各自单独处理），其余 id 全部用渲染后的最终文案回填
+    const skipIds = new Set([...CONTAINERS[page], 'plasma-portrait', 'editorial-note']);
+    for (const id of doc.allIds()) {
+      if (skipIds.has(id)) continue;
+      output = injectTextById(output, id, doc.textContentOf(id));
+    }
     return output;
   } finally {
     if (previousDocument === undefined) delete globalThis.document;
