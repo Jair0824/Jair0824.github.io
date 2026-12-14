@@ -87,7 +87,7 @@ export function personJsonLd(data) {
 
 export function headTags(data, meta) {
   const goatcounter = text(data?.meta?.goatcounter);
-  const gcPart = goatcounter ? ` https://gc.zgo.at` : '';
+  const gcPart = goatcounter ? ` https://gc.zgo.at https://${goatcounter}.gc.zgo.at` : '';
   const csp = [
     `default-src 'self'`,
     `img-src 'self' data:${gcPart}`,
