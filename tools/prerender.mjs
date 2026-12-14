@@ -70,7 +70,7 @@ function injectTextById(html, id, text) {
   if (!text.trim()) return html;
   const re = new RegExp(`(<[^>]*id="${id}"[^>]*>)([^<]*)(</)`);
   if (!re.test(html)) return html;
-  return html.replace(re, (m, open, oldText, close) => `${open}${escapeHtml(text)}${close}`);
+  return html.replace(re, (m, open, oldText, close) => `${open}${text}${close}`);
 }
 function injectNote(html, noteHtml) {
   if (!noteHtml) return html;
