@@ -87,7 +87,7 @@ export function personJsonLd(data) {
 
 export function headTags(data, meta) {
   const goatcounter = text(data?.meta?.goatcounter);
-  const gcPart = goatcounter ? ` https://gc.zgo.at https://${goatcounter}.gc.zgo.at` : '';
+  const gcPart = goatcounter ? ` https://gc.zgo.at https://${goatcounter}.goatcounter.com` : '';
   const csp = [
     `default-src 'self'`,
     `img-src 'self' data:${gcPart}`,
@@ -119,7 +119,7 @@ export function headTags(data, meta) {
     const json = JSON.stringify(personJsonLd(data), null, 2).replaceAll('<', '\\u003c');
     tags.push(`<script type="application/ld+json">\n${json}\n</script>`);
   }
-  if (goatcounter) tags.push(`<script async src="https://gc.zgo.at/count.js" data-goatcounter="https://${escapeHtml(goatcounter)}.gc.zgo.at/count"></script>`);
+  if (goatcounter) tags.push(`<script async src="https://gc.zgo.at/count.js" data-goatcounter="https://${escapeHtml(goatcounter)}.goatcounter.com/count"></script>`);
   if (meta.page !== 'work') {
     const articles = (Array.isArray(data?.publications?.items) ? data.publications.items : [])
       .filter((item) => text(item?.title))
