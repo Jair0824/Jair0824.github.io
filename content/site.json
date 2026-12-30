@@ -12,7 +12,7 @@
   },
   "visual": {
     "motionEnabled": true,
-    "particleDensity": 280,
+    "particleDensity": 240,
     "flowSpeed": 0.7,
     "primaryColor": "#7b68c8",
     "secondaryColor": "#5b4a9e"
@@ -138,11 +138,11 @@
     {
       "title": "少间文旅品牌官网",
       "titleEn": "Shaojian Cultural Tourism Website",
-      "image": "assets/sj.jpg",
       "status": "企业官网 · 文旅品牌 · 已上线",
       "statusEn": "Corporate Website · Cultural Tourism · Live",
       "summary": "独立完成少间文旅整站制作，包括多页面内容落地、响应式前端、正式域名配置、部署与上线交付",
       "summaryEn": "Independently delivered the complete Shaojian website, including multi-page content implementation, responsive frontend development, domain configuration, deployment, and launch",
+      "image": "assets/sj.jpg",
       "url": "https://shaojian.top",
       "linkLabel": "访问 shaojian.top",
       "linkLabelEn": "Visit shaojian.top",
@@ -186,7 +186,7 @@
   ],
   "contact": {
     "email": "jiaruili@mail.ustc.edu.cn",
-    "wechat": "Jair0824",
+    "wechat": "",
     "github": "https://github.com/Jair0824",
     "researchgate": "https://www.researchgate.net/profile/Jiarui-Li-91",
     "resume": "assets/Jiarui_Li_English_Resume.pdf"
